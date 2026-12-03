@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/audio_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/system_bars.dart';
 import '../../../../core/widgets/step_page.dart';
 import 'exercise_outcome.dart';
 import 'narration_controller.dart';
@@ -32,7 +34,10 @@ class NarrationExercise extends ConsumerWidget {
         ])),
       _ => null,
     };
-    return ColoredBox(
+    // Blue screen down to the bottom edge: white icons on the system navigation bar.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemBars.light,
+      child: ColoredBox(
       color: W.accent,
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: Colors.white),
@@ -89,6 +94,7 @@ class NarrationExercise extends ConsumerWidget {
           ],
         ]),
       ),
+    ),
     );
   }
 }

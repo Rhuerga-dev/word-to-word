@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-11-21_
+_Última actualización: 2026-12-03_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
@@ -15,6 +15,16 @@ _Última actualización: 2026-11-21_
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
 ## Funciones hechas (recientes)
+- (03/12) **Aviso de Play «pantalla de borde a borde» (Android 15)**: la app ya se dibuja detrás de la barra de estado y de la
+  barra de gestos/navegación en **todas** las versiones de Android (antes solo en Android 15+, donde es obligatorio al apuntar a
+  SDK 35/36). **Nativo**: `MainActivity.onCreate` llama a `WindowCompat.enableEdgeToEdge(window)` (lo que pide Play; FlutterActivity
+  no es ComponentActivity, por eso la versión de androidx.core) y `build.gradle.kts` añade `androidx.core:core-ktx:1.17.0`.
+  **Dart**: `core/theme/system_bars.dart` (`SystemBars.setUp()` en `main`: `SystemUiMode.edgeToEdge`, barras transparentes, iconos
+  oscuros; `SystemBars.light` en pantallas oscuras: nacimiento de Brainy, barra de manos libres, narración). Botones de abajo
+  (`bottomPad`, `FeedbackBar`) suman la altura de la barra de gestos; las listas sin barra (`StepPage`, Tus palabras, Brainy) llevan
+  ese espacio al final; con manos libres la barra azul ya lo cubre; la hoja «¿A qué te dedicas?» también. Test `edge_to_edge_test.dart`.
+  **Necesita versión nueva en Play (1.0.15)**: el aviso solo se va con un bundle nuevo y el cambio nativo no viaja en un parche.
+  La parte Dart sola sí se podría mandar como parche de Shorebird, pero sin la parte nativa no quita el aviso.
 - (21/11) **Por qué hoy no hay palabras nuevas** (Metodología (a)): `/session/today` manda `new_pause_at`; la web (Hoy clásico:
   «nuevas en pausa» y una nota) y la app (bajo «En la sesión») dicen «Hoy no hay palabras nuevas: tienes N repasos atrasados. Cuando
   bajen de 21, vuelven las nuevas.». En Modo Brainy (web) no sale. Commit `53a1ca7`, **parche 34**, `today.js?v=10`, caché v54.
@@ -219,6 +229,8 @@ _Última actualización: 2026-11-21_
 - Recursos de la tienda: icono 512, gráfico 1024×500 y 4 capturas en `mobile/store/`.
 
 ## Pendiente (Reynaldo)
+- [ ] **Subir la 1.0.15 a Play** (borde a borde, 03/12): subir versión en `pubspec.yaml`, `shorebird release android`, subir el
+  bundle y comprobar que el aviso de Play desaparece. Probar en un teléfono real con Android 15/16 y en uno antiguo (botones de abajo).
 - [ ] Ver el aviso «Hoy no hay palabras nuevas» en Hoy (web clásica y Android tras abrir 2 veces, **parche 34**). Con tus ~49 repasos debería salir. No probado en teléfono real.
 - [ ] Probar en el **iPhone (web en pantalla de inicio)**: Ajustes (curso, tu trabajo, Brainy), el nacimiento de Brainy, Modo Brainy y un
   botón de cuidado; un error para repasar diciendo mal una palabra (mini-taller). Activar «Avisos de Brainy» y ver que llega uno

@@ -1,12 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/airpods_service.dart';
 import '../services/audio_service.dart';
 import '../services/hands_free.dart';
 import '../theme/app_theme.dart';
+import '../theme/system_bars.dart';
 import 'w2w_loader.dart';
 import '../../core/l10n/tr.dart';
 
@@ -25,7 +27,10 @@ class HandsFreeBar extends ConsumerWidget {
     };
     final listening = s.phase == HfPhase.listening;
     final phones = ref.watch(headphonesProvider).valueOrNull;
-    return Container(
+    // Dark bar at the bottom of the screen: white icons on the system navigation bar.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemBars.light,
+      child: Container(
       decoration: const BoxDecoration(color: W.navy, borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: SafeArea(
@@ -97,6 +102,7 @@ class HandsFreeBar extends ConsumerWidget {
           ),
         ]),
       ),
+    ),
     );
   }
 }

@@ -77,7 +77,8 @@ class _PickerState extends ConsumerState<_Picker> {
   Widget build(BuildContext context) {
     final options = ref.watch(_optionsProvider);
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      // Keyboard (viewInsets) or, without it, the gesture bar (padding): the sheet reaches the bottom edge.
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
       child: options.when(
         loading: () => const SizedBox(height: 200, child: Center(child: W2WLoader())),
         error: (e, _) => SizedBox(height: 200, child: Center(child: Text('$e'))),

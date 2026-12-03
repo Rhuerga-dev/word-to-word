@@ -78,4 +78,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // WindowCompat.enableEdgeToEdge(window) in MainActivity (edge-to-edge on every Android version; Play asks for it).
+    implementation("androidx.core:core-ktx:1.17.0")
 }

@@ -15,9 +15,13 @@ class StepPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final handsFree = ref.watch(handsFreeProvider.select((s) => s.on));
+    final showBottom = bottom != null && !handsFree;
+    // Edge-to-edge: with no bar below, the list scrolls behind the gesture bar but its end stays clear of it.
+    // (bottomPad and FeedbackBar already add that space themselves.)
+    final inset = showBottom ? 0.0 : MediaQuery.paddingOf(context).bottom;
     return Column(children: [
-      Expanded(child: ListView(padding: padding, children: children)),
-      if (bottom != null && !handsFree) bottom!,
+      Expanded(child: ListView(padding: padding.copyWith(bottom: padding.bottom + inset), children: children)),
+      if (showBottom) bottom!,
     ]);
   }
 }
@@ -27,4 +31,8 @@ Widget stepKind(String t, {Color color = W.muted}) => Padding(
       child: Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: color, fontSize: 14)),
     );
 
-Widget bottomPad(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 16), child: child);
+/// The buttons at the bottom of a step. Adds the height of the system gesture/navigation bar (edge-to-edge),
+/// so they are never under it. With the keyboard open that height is 0 (the keyboard already covers it).
+Widget bottomPad(Widget child) => Builder(
+      builder: (context) => Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + MediaQuery.paddingOf(context).bottom), child: child),
+    );

@@ -51,7 +51,7 @@ class _WordsPageState extends ConsumerState<WordsPage> {
           final maxF = d.forecast.fold<int>(1, (m, f) => f.$2 > m ? f.$2 : m);
           return RefreshIndicator(
             onRefresh: () => ref.refresh(wordsProvider.future),
-            child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 28), children: [
+            child: ListView(padding: EdgeInsets.fromLTRB(20, 8, 20, 28 + MediaQuery.paddingOf(context).bottom), children: [
               // El plan de hoy.
               Container(
                 padding: const EdgeInsets.all(18),

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/tr.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/system_bars.dart';
 import '../data/pet.dart';
 import '../data/pet_repository.dart';
 import 'pet_cloud.dart';
@@ -142,7 +143,10 @@ class _PetBirthPageState extends ConsumerState<PetBirthPage> with TickerProvider
   @override
   Widget build(BuildContext context) {
     final side = math.min(MediaQuery.sizeOf(context).shortestSide * 0.62, 260.0);
-    return PopScope(
+    // Starry navy sky edge to edge: white icons on the status and navigation bars.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemBars.light,
+      child: PopScope(
       canPop: !_busy,
       child: Scaffold(
         backgroundColor: W.navy,
@@ -191,6 +195,7 @@ class _PetBirthPageState extends ConsumerState<PetBirthPage> with TickerProvider
           ]),
         ),
       ),
+    ),
     );
   }
 

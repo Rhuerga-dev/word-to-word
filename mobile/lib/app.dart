@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/l10n/tr.dart';
 import 'core/l10n/translations.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/system_bars.dart';
 import 'features/auth/presentation/auth_controller.dart';
 
 class WordToWordApp extends ConsumerWidget {
@@ -23,7 +25,11 @@ class WordToWordApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: W.theme(),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => KeyedSubtree(key: ValueKey(english ? 'en-$version' : 'es'), child: child ?? const SizedBox.shrink()),
+      // Transparent system bars with dark icons by default; dark screens put their own AnnotatedRegion on top.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemBars.dark,
+        child: KeyedSubtree(key: ValueKey(english ? 'en-$version' : 'es'), child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

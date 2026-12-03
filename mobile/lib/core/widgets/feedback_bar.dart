@@ -15,7 +15,8 @@ class FeedbackBar extends StatelessWidget {
     final c = ok ? W.good : W.warn;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+      // The coloured strip reaches the bottom edge (behind the gesture bar); the button stays above it.
+      padding: EdgeInsets.fromLTRB(22, 18, 22, 22 + MediaQuery.paddingOf(context).bottom),
       decoration: BoxDecoration(color: c.withValues(alpha: .12), border: Border(top: BorderSide(color: c.withValues(alpha: .5), width: 2))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Text(title, style: W.display(22, color: c)),

@@ -68,12 +68,17 @@ class SessionPage extends ConsumerWidget {
             ]),
           ),
           Expanded(
-            child: s.ending
+            // With hands-free on, the voice bar below already keeps clear of the gesture bar.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: hf && !s.ending,
+              child: s.ending
                 ? SessionSummary(result: s.result, xp: s.xp, right: s.right, graded: s.graded, minutes: c.minutes, title: plan.title)
                 : KeyedSubtree(
                     key: ValueKey(s.index),
                     child: _HandsFreeDriver(step: c.step, onDone: c.done, child: _exercise(c.step, c.done)),
                   ),
+            ),
           ),
           if (hf && !s.ending) const HandsFreeBar(),
         ]),

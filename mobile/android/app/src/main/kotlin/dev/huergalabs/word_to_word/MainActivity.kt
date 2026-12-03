@@ -2,8 +2,10 @@ package dev.huergalabs.word_to_word
 
 import android.Manifest
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +15,14 @@ class MainActivity : FlutterActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var pendingPermission: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Edge-to-edge on every Android version (Android 15+ already forces it when targeting SDK 35+).
+        // Transparent status/navigation bars; Flutter pads the content with SafeArea / MediaQuery.
+        // FlutterActivity is not a ComponentActivity, so we use the androidx.core version of enableEdgeToEdge.
+        WindowCompat.enableEdgeToEdge(window)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

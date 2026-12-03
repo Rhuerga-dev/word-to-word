@@ -45,7 +45,8 @@ class PetView extends StatelessWidget {
     final last = pet.nextAt == null;
     final care = pet.care;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      // Scrolls behind the gesture bar (edge-to-edge), but the end of the list stays clear of it.
+      padding: EdgeInsets.fromLTRB(20, 4, 20, 28 + MediaQuery.paddingOf(context).bottom),
       children: [
         Center(child: care == null ? PetFigure(pet: pet, size: 250) : PetWithBubble(pet: pet, size: 250)),
         Text(petStageName(pet), textAlign: TextAlign.center, style: W.display(28)),
