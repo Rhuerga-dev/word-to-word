@@ -4,4 +4,4 @@ const apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'https://w2w.
 
 /// Versión de la app (la misma de pubspec.yaml; un test avisa si se desajustan).
 /// Se envía con las sugerencias para saber en qué versión pasó algo.
-const appVersion = '1.0.14+16';
+const appVersion = '1.0.15+17';
