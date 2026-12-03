@@ -16,20 +16,20 @@ class ShadowingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['vocab.anthropic.key' => 'test-key', 'speaking.shadowing_bank' => '/no/existe.json']);   // sin banco: IA
+        config(['vocab.ai_gateway.key' => 'test-key', 'speaking.shadowing_bank' => '/no/existe.json']);   // sin banco: IA
         Sanctum::actingAs(User::factory()->create(['cefr_level' => 'B1']));
     }
 
     private function fake(): void
     {
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => json_encode(['title' => 'Coffee time', 'sentences' => [
+        Http::fake(['*' => Http::response(['reply' => json_encode(['title' => 'Coffee time', 'sentences' => [
             "Hi, can I get a large coffee, please?",
             "Sure, do you want milk with that?",
             "It costs 5 dollars.",                       // número: no vale
             "Yeah, just a little bit, thanks.",
             "\"Have a great day!\"",                     // comillas: no vale
             "You're welcome, see you tomorrow!",
-        ]])]]])]);
+        ]])])]);
     }
 
     public function test_the_text_keeps_only_valid_sentences_and_is_reused_the_same_day(): void
@@ -47,7 +47,7 @@ class ShadowingTest extends TestCase
 
     public function test_a_text_with_too_few_valid_sentences_is_an_error(): void
     {
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => '{"title":"x","sentences":["1 2 3","ok"]}']]])]);
+        Http::fake(['*' => Http::response(['reply' => '{"title":"x","sentences":["1 2 3","ok"]}'])]);
         $this->getJson('/api/speaking/shadowing')->assertStatus(502);
     }
 
@@ -59,7 +59,7 @@ class ShadowingTest extends TestCase
         $bank = ['B1' => array_fill_keys($themes, [$texts(1), $texts(2)])];
         $path = tempnam(sys_get_temp_dir(), 'shadow').'.json';
         file_put_contents($path, json_encode($bank));
-        config(['speaking.shadowing_bank' => $path, 'vocab.anthropic.key' => null]);   // ni siquiera hace falta la IA
+        config(['speaking.shadowing_bank' => $path, 'vocab.ai_gateway.key' => null]);   // ni siquiera hace falta la IA
 
         $a = $this->getJson('/api/speaking/shadowing')->assertOk()->assertJsonPath('level', 'B1');
         $this->assertCount(3, $a->json('sentences'));                                   // la frase con número no vale

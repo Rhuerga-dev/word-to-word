@@ -19,7 +19,7 @@ class AidBankTest extends TestCase
         Http::fake();
         $path = tempnam(sys_get_temp_dir(), 'aids').'.json';
         file_put_contents($path, json_encode(['Clothes' => ['"Clocs": zuecos gigantes escupiendo ropa.', '"Clo": un payaso de ropa.', '"Close": puerta que se viste.']]));
-        config(['vocab.aids_bank' => $path, 'vocab.anthropic.key' => null]);
+        config(['vocab.aids_bank' => $path, 'vocab.ai_gateway.key' => null]);
         Sanctum::actingAs(User::factory()->create());
         $w = Word::create(['word' => 'clothes', 'rank' => 1, 'translation' => 'ropa']);
 
@@ -30,8 +30,8 @@ class AidBankTest extends TestCase
 
     public function test_a_word_without_scenes_still_asks_the_ai(): void
     {
-        config(['vocab.aids_bank' => '/no/existe.json', 'vocab.anthropic.key' => 'test-key']);
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => "\"Rent\": renta.\n\"Ren\": un reno paga.\n\"Rente\": casa cara."]]])]);
+        config(['vocab.aids_bank' => '/no/existe.json', 'vocab.ai_gateway.key' => 'test-key']);
+        Http::fake(['*' => Http::response(['reply' => "\"Rent\": renta.\n\"Ren\": un reno paga.\n\"Rente\": casa cara."])]);
         Sanctum::actingAs(User::factory()->create());
         $w = Word::create(['word' => 'rent', 'rank' => 1, 'translation' => 'alquiler']);
 

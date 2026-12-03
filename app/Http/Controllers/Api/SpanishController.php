@@ -53,7 +53,7 @@ class SpanishController extends Controller
     public function translate(Request $request, ClaudeService $claude)
     {
         $data = $request->validate(['text' => ['required', 'string', 'max:600']]);
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
         $r = $this->spanish->use($request->user(), 'translate');
         abort_unless($r['allowed'], 429, 'Ya usaste el español de hoy. Mañana tienes más.');
         try {

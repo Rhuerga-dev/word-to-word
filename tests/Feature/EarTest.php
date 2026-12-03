@@ -117,11 +117,11 @@ class EarTest extends TestCase
 
     public function test_si_la_palabra_aun_no_tiene_significado_facil_la_ia_lo_escribe_al_tocarla(): void
     {
-        config(['vocab.anthropic.key' => 'test-key']);
+        config(['vocab.ai_gateway.key' => 'test-key']);
         Word::create(['word' => 'property', 'rank' => 950, 'translation' => 'propiedad']);
-        Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => json_encode([
+        Http::fake(['127.0.0.1:8000/api/ai/chat' => Http::response(['reply' => json_encode([
             'property' => ['gloss' => 'things you own', 'emoji' => '🏡', 'easy' => 'a house or land that is yours'],
-        ])]]])]);
+        ])])]);
         $this->getJson('/api/words/lookup?w=property')->assertOk()->assertJsonPath('gloss', 'things you own');
         $this->assertSame('things you own', Word::where('word', 'property')->value('gloss'));
     }
@@ -135,13 +135,13 @@ class EarTest extends TestCase
 
     public function test_la_ia_escribe_los_significados_faciles_sin_delatar_la_palabra(): void
     {
-        config(['vocab.anthropic.key' => 'test-key']);
+        config(['vocab.ai_gateway.key' => 'test-key']);
         $this->learned('rent');
         $this->learned('invoice');
-        Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => json_encode([
+        Http::fake(['127.0.0.1:8000/api/ai/chat' => Http::response(['reply' => json_encode([
             'rent' => ['gloss' => 'money for a house', 'emoji' => '🏠', 'easy' => 'money you pay to live in a place', 'phrase' => 'pay the rent', 'long' => 'We pay the rent every month to the owner of the house.'],
             'invoice' => ['gloss' => 'an invoice paper', 'emoji' => null, 'easy' => 'a paper that says how much to pay', 'phrase' => 'send a bill', 'long' => 'Please send me the invoice before Friday so I can pay it.'],
-        ])]]])]);
+        ])])]);
 
         $this->artisan('words:simplify')->assertSuccessful();
 

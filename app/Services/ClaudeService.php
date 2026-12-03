@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Llamadas a la API de Claude (Anthropic) desde el servidor.
- * La clave vive en .env y nunca llega al navegador.
+ * AI calls from the server, ONLY through the Huerga Labs panel gateway (POST /api/ai/chat, agent «w2w»).
+ * The gateway key (HUERGA_AI_KEY) lives in .env and never reaches the browser.
  */
 class ClaudeService
 {
@@ -30,83 +30,37 @@ class ClaudeService
         };
     }
 
+    /**
+     * AI is on only through the panel gateway (HUERGA_AI_KEY). There is NO direct call to Anthropic any more:
+     * the gateway has the daily cap per app and per student; a direct fallback had none (removed 3-dec-2026).
+     */
     public function enabled(): bool
-    {
-        return $this->viaGateway() || filled(config('vocab.anthropic.key'));
-    }
-
-    private function viaGateway(): bool
     {
         return filled(config('vocab.ai_gateway.key'));
     }
 
     /**
      * @param  array<int, array{role: string, content: string}>  $messages
-     *
      * @param  bool  $live  true = un alumno está esperando: cortar antes y sin reintentos.
+     *
+     * @throws RuntimeException when the gateway fails (callers already show their friendly "try again" text).
      */
     public function message(string $system, array $messages, int $maxTokens = 800, bool $live = false): string
     {
         if (! $this->enabled()) {
-            throw new RuntimeException('Falta HUERGA_AI_KEY (o ANTHROPIC_API_KEY) en el archivo .env');
+            throw new RuntimeException('Falta HUERGA_AI_KEY en el archivo .env');
         }
         $kind = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['function'] ?? 'message';
 
-        if ($this->viaGateway()) {
-            try {
-                return $this->viaPanel($system, $messages, $kind, $live);
-            } catch (RuntimeException $e) {
-                // Si el panel está caído y aún queda la clave directa, no dejamos al alumno sin respuesta.
-                // (Un 429 es el límite del día: ahí no se salta por la puerta de atrás.)
-                if (! filled(config('vocab.anthropic.key')) || str_contains($e->getMessage(), ' 429')) {
-                    throw $e;
-                }
-                report($e);
+        // The gateway takes text only. A photo (describePicture) used to fail here too; now it fails clearly.
+        foreach ($messages as $m) {
+            if (! is_string($m['content'])) {
+                throw new RuntimeException('El gateway de IA solo acepta texto (no fotos)');
             }
         }
 
-        // En vivo (un alumno esperando) cortamos antes y sin reintentos: más vale un "inténtalo otra vez"
-        // que dejarlo ~3 minutos mirando. Los lotes de noche sí esperan y reintentan.
-        $request = Http::withHeaders([
-            'x-api-key' => config('vocab.anthropic.key'),
-            'anthropic-version' => config('vocab.anthropic.version'),
-        ])->timeout($live ? 25 : 60);
-        if (! $live) {
-            $request = $request->retry(2, 1500, throw: false);
-        }
-        $response = $request
-            ->post('https://api.anthropic.com/v1/messages', [
-                'model' => config('vocab.anthropic.model'),
-                'max_tokens' => $maxTokens,
-                // Sin "pensar" antes de responder: estas tareas son cortas, y el pensamiento
-                // se comía todos los tokens (respuesta vacía en las escenas AID).
-                'thinking' => ['type' => 'disabled'],
-                'system' => $system,
-                'messages' => $messages,
-            ]);
-
-        if ($response->failed()) {
-            throw new RuntimeException('Error de la API de Claude: '.$response->status().' '.$response->json('error.message', ''));
-        }
-
-        // Para el coste por alumno: qué función de este servicio llamó (converse, narration…).
-        AiUsage::claude($kind, $response->json('usage'));
-
-        $text = collect($response->json('content', []))
-            ->where('type', 'text')
-            ->pluck('text')
-            ->implode("\n");
-
-        if (trim($text) === '') {
-            // Para diagnosticar respuestas vacías (p. ej. se acabaron los tokens antes del texto).
-            \Illuminate\Support\Facades\Log::warning('Claude devolvió texto vacío', [
-                'stop_reason' => $response->json('stop_reason'),
-                'types' => collect($response->json('content', []))->pluck('type')->all(),
-                'usage' => $response->json('usage'),
-            ]);
-        }
-
-        return $text;
+        // Only the panel gateway. If it is down, the error goes up and the app shows its usual message.
+        return $this->viaPanel($system, $messages, $kind, $live);
     }
 
     /**
@@ -123,9 +77,15 @@ class ClaudeService
             // Un lote grande (p. ej. 200 definiciones) no cabe: recortarlo rompería la tarea.
             throw new RuntimeException('Mensaje demasiado largo para el gateway de IA');
         }
-        $response = Http::withToken(config('vocab.ai_gateway.key'))
+        // Live (a student is waiting): cut early, no retries. Night batches retry once, but only on a
+        // server error (5xx): a 429 is the daily cap and must not be hammered.
+        $request = Http::withToken(config('vocab.ai_gateway.key'))
             ->acceptJson()
-            ->timeout($live ? 25 : 60)
+            ->timeout($live ? 25 : 60);
+        if (! $live) {
+            $request = $request->retry(2, 1500, fn ($e) => $e instanceof \Illuminate\Http\Client\RequestException && $e->response->serverError(), throw: false);
+        }
+        $response = $request
             ->post(config('vocab.ai_gateway.url'), [
                 'agent' => config('vocab.ai_gateway.agent'),
                 'message' => $message,

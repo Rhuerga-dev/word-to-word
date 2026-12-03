@@ -22,7 +22,7 @@ class DefineWords extends Command
     public function handle(ClaudeService $claude): int
     {
         if (! $claude->enabled()) {
-            $this->error('Falta ANTHROPIC_API_KEY en .env');
+            $this->error('Falta HUERGA_AI_KEY en .env');
 
             return self::FAILURE;
         }

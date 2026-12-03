@@ -23,7 +23,7 @@ class SpeakingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['vocab.anthropic.key' => 'test-key', 'vocab.azure_speech.key' => 'test-key']);
+        config(['vocab.ai_gateway.key' => 'test-key', 'vocab.azure_speech.key' => 'test-key']);
         $this->user = User::factory()->create();
         Sanctum::actingAs($this->user);
     }
@@ -124,7 +124,7 @@ class SpeakingTest extends TestCase
 
     public function test_the_conversation_plays_the_situation_and_saves_mistakes_once(): void
     {
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => "Nice! When can you start?\nFEEDBACK: Bien, solo un detalle.\nFIX: I have 3 years working => I've been working for 3 years | Para duración usa present perfect\nUSED: none"]]])]);
+        Http::fake(['*' => Http::response(['reply' => "Nice! When can you start?\nFEEDBACK: Bien, solo un detalle.\nFIX: I have 3 years working => I've been working for 3 years | Para duración usa present perfect\nUSED: none"])]);
         $s = $this->talk(['scenario' => 'upwork_call']);
         $msgs = [['role' => 'assistant', 'content' => 'Hi, tell me about you.'], ['role' => 'user', 'content' => 'i have 3 years working']];
 
@@ -134,8 +134,8 @@ class SpeakingTest extends TestCase
         Http::assertSent(function (HttpRequest $req) {
             $body = $req->data();
 
-            // El papel de la situación va en las instrucciones; la API recibe primero un mensaje del alumno.
-            return str_contains($body['system'], 'Upwork') && str_contains($body['system'], 'speech-to-text') && $body['messages'][0]['role'] === 'user';
+            // The situation goes in the instructions; the conversation travels flattened to the gateway.
+            return str_contains($body['message'], 'Upwork') && str_contains($body['message'], 'speech-to-text') && str_contains($body['message'], 'Student: i have 3 years working');
         });
 
         $m = SpeakingMistake::sole();
@@ -149,7 +149,7 @@ class SpeakingTest extends TestCase
 
     public function test_a_session_id_of_another_user_is_ignored(): void
     {
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => "Hi!\nFIX: he go => he goes\nUSED: none"]]])]);
+        Http::fake(['*' => Http::response(['reply' => "Hi!\nFIX: he go => he goes\nUSED: none"])]);
         $other = SpeakingSession::create(['user_id' => User::factory()->create()->id, 'scenario' => 'free', 'day' => $this->day()]);
         $this->postJson('/api/conversation', ['messages' => [['role' => 'user', 'content' => 'he go']], 'session_id' => $other->id])->assertOk();
         $this->assertNull(SpeakingMistake::sole()->speaking_session_id);

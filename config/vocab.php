@@ -124,11 +124,8 @@ return [
         'max_chars' => 8000,   // el gateway no acepta mensajes más largos
     ],
 
-    'anthropic' => [
-        'key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
-        'version' => '2023-06-01',
-    ],
+    // No direct Anthropic key any more (3-dec-2026): all AI goes through the panel gateway above,
+    // which has the daily cap. ANTHROPIC_API_KEY / ANTHROPIC_MODEL in .env are unused.
 
     // Voces naturales de Azure (usan la misma clave de Azure Speech).
     'tts' => [

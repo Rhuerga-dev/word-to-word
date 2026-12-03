@@ -15,6 +15,11 @@ _Última actualización: 2026-12-03_
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
 ## Funciones hechas (recientes)
+- (03/12) **IA solo por la pasarela del panel** (paso 1 de «una sola Brainy»): `ClaudeService` ya no llama a Anthropic directo
+  (antes, si el panel fallaba, usaba `ANTHROPIC_API_KEY` **sin tope diario**). Si el panel falla, sale el mensaje de siempre
+  («La IA no respondió…»). Los lotes de noche reintentan 1 vez solo con error 5xx (nunca con 429). `i18n:translate` manda los
+  textos en grupos que caben en los 8.000 caracteres del panel. **Describir foto** ya fallaba con el panel (no acepta imágenes)
+  y ahora falla limpio con 502: falta un camino con visión (pendiente). `ANTHROPIC_API_KEY`/`ANTHROPIC_MODEL` del `.env` ya no se usan.
 - (03/12) **Versión 1.0.15 (17)** compilada: `shorebird release android --flutter-version=3.47.9` (en el iMac por SSH hace falta
   `ANDROID_HOME=/Volumes/iMac/Users/rhuerga/Library/Android/sdk`; Shorebird ya está en 1.6.152, cuyo Flutter por defecto es 3.50.1,
   por eso se fija 3.47.9). `appVersion` de `lib/core/config/env.dart` también cambia (un test lo exige). App 221 tests ✓ (+2 saltados).
@@ -217,7 +222,7 @@ _Última actualización: 2026-12-03_
 - (15/11) Recordatorio automático: hora habitual (mediana del primer XP, 21 días, mín. 3) + 30 min, y dice la palabra que toca.
 - (15/11) Informe semanal de fluidez: `GET /api/speaking/weekly`, tarjeta «Tu semana hablando» en web y app.
 - (15/11) `metrics:snapshot` cada hora → `storage/app/metrics.json`; el panel lo muestra en la tarjeta de W2W.
-- (15/11) IA por el **gateway del panel** (agente `w2w`, solo Claude; clave «Word to Word» con límite 2000/día). Probado en vivo: escenas AID y conversación de 3 turnos. Si el panel cae, usa la clave directa; si llega al límite (429), no. Lotes > 8.000 letras van directo.
+- (15/11) IA por el **gateway del panel** (agente `w2w`, solo Claude; clave «Word to Word» con límite 2000/día). Probado en vivo: escenas AID y conversación de 3 turnos. (Desde el 03/12 ya no hay clave directa: solo el panel.)
 - Manos libres sin bucles: número de opción, nota hard/good/easy (también en español y con errores de oído) y sí/no; tras 3 fallos pide tocar la pantalla.
 - Profesión y meta del alumno: escenarios y temas según su trabajo (12 profesiones; las de developer solo para «tech»).
 - (13/11) Las traducciones que hace la IA sola (`i18n:translate`) ya no tocan `lang/en.json`: van a `storage/app/i18n/` (fuera de git), así no pausan la publicación. Para fijarlas en git: `php artisan i18n:promote` y commit.
@@ -300,6 +305,8 @@ _Última actualización: 2026-12-03_
 - [ ] Completar la ficha de Play con el icono, el gráfico, las capturas y las descripciones (corta y completa).
 
 ## Pendiente (código)
+- **Describir foto** (`describePicture`): la pasarela del panel solo acepta texto, así que hoy responde «La IA no respondió».
+  Hace falta un camino con visión (por Brainy o el panel) o quitar el modo «picture» de las sesiones.
 - [ ] **Idea de Reynaldo (19/11): W2W como núcleo con cursos** — una sola app y al registrarse se elige qué idioma aprender; el
   primero nuevo sería **español para angloparlantes** (compañeros de trabajo americanos de Reynaldo como primeros alumnos). Es
   proyecto de aprendizaje: se hace por pasos aunque no haya demanda medida. **Nada empezado.** Mapa del 19/11 (solo lectura):

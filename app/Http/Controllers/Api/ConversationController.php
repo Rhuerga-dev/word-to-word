@@ -18,7 +18,7 @@ class ConversationController extends Controller
 {
     public function store(Request $request, ClaudeService $claude, SrsService $srs, SpeakingService $speaking)
     {
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
 
         $data = $request->validate([
             'messages' => ['present', 'array', 'max:40'],

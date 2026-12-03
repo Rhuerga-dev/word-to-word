@@ -29,7 +29,7 @@ class AidController extends Controller
         if ($ready = self::prepared($word->word)) {
             return ['suggestions' => $ready];
         }
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
 
         try {
             return ['suggestions' => $claude->suggestAid($word->word, (string) $word->translation)];

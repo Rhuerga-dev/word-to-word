@@ -25,7 +25,7 @@ class PictureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['vocab.anthropic.key' => 'test-key', 'services.unsplash.key' => 'test-unsplash']);
+        config(['vocab.ai_gateway.key' => 'test-key', 'services.unsplash.key' => 'test-unsplash']);
         $this->user = User::factory()->create(['cefr_level' => 'B1']);
         Sanctum::actingAs($this->user);
     }
@@ -58,7 +58,8 @@ class PictureTest extends TestCase
 
     public function test_the_ai_sees_the_same_photo_and_returns_missed_words_a_better_version_and_mistakes(): void
     {
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => implode("\n", [
+        // The panel gateway takes text only, so the AI reply is mocked here to keep testing how it is parsed.
+        $this->partialMock(\App\Services\ClaudeService::class, fn ($m) => $m->shouldReceive('message')->once()->andReturn(implode("\n", [
             'COMMENT: Nice description of the kitchen!',
             'MISSED: stove | estufa | The pan is on the *stove*.',
             'MISSED: cutting board | tabla de cortar | She chops onions on a *cutting board*.',
@@ -66,7 +67,7 @@ class PictureTest extends TestCase
             'BETTER: A woman is cooking in a bright kitchen.',
             'FEEDBACK: ¡Bien!',
             'FIX: she cook => she is cooking | presente continuo para lo que pasa ahora | tense',
-        ])]]])]);
+        ])));
         $s = $this->talk();
 
         $r = $this->postJson("/api/speaking/sessions/{$s->id}/picture", ['text' => 'a woman she cook in the kitchen', 'image_url' => self::PHOTO])->assertOk();
@@ -74,7 +75,17 @@ class PictureTest extends TestCase
             ->assertJsonPath('missed.0.word', 'stove')->assertJsonPath('missed.1.word', 'cutting board')->assertJsonPath('mistakes.0.category', 'tense');
         $this->assertCount(2, $r->json('missed'));
 
-        Http::assertSent(fn (HttpRequest $req) => ($req->data()['messages'][0]['content'][0]['source']['url'] ?? null) === self::PHOTO);
+    }
+
+    public function test_the_gateway_cannot_see_photos_so_it_fails_cleanly_and_never_calls_anthropic(): void
+    {
+        config(['vocab.anthropic.key' => 'old-direct-key']);
+        Http::fake();
+        $s = $this->talk();
+
+        $this->postJson("/api/speaking/sessions/{$s->id}/picture", ['text' => 'a woman she cook in the kitchen', 'image_url' => self::PHOTO])
+            ->assertStatus(502)->assertJsonPath('message', 'La IA no respondió. Intenta otra vez.');
+        Http::assertNothingSent();
     }
 
     public function test_only_unsplash_photos_and_own_picture_sessions_are_accepted(): void

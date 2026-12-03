@@ -98,7 +98,11 @@ class UiTranslations
         }
         DB::table('i18n_missing')->whereIn('id', $rows->pluck('id'))->increment('attempts');
 
-        $done = $this->translate($lang, $rows->pluck('key')->all());
+        // The panel gateway takes at most 8,000 characters per message: send the texts in small groups.
+        $done = [];
+        foreach ($this->groups($rows->pluck('key')->all(), 5000) as $group) {
+            $done += $this->translate($lang, $group);
+        }
         $this->merge($lang, $done);
         DB::table('i18n_missing')->where('lang', $lang)->whereIn('hash', array_map(fn ($k) => hash('sha256', $k), array_keys($done)))->delete();
 
@@ -143,6 +147,34 @@ TXT;
         }
 
         return $out;
+    }
+
+    /**
+     * Splits the texts into groups whose total length stays under $chars (one text alone always fits in a group).
+     *
+     * @param  array<int, string>  $keys
+     * @return array<int, array<int, string>>
+     */
+    public function groups(array $keys, int $chars): array
+    {
+        $groups = [];
+        $current = [];
+        $size = 0;
+        foreach ($keys as $key) {
+            $len = mb_strlen($key) + 8;   // quotes, comma, indentation of the JSON list
+            if ($current && $size + $len > $chars) {
+                $groups[] = $current;
+                $current = [];
+                $size = 0;
+            }
+            $current[] = $key;
+            $size += $len;
+        }
+        if ($current) {
+            $groups[] = $current;
+        }
+
+        return $groups;
     }
 
     /** @return array<int, string> */

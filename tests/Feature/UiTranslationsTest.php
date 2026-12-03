@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\UiTranslations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -23,7 +24,7 @@ class UiTranslationsTest extends TestCase
         $this->dir = storage_path('framework/testing/i18n-'.uniqid());
         File::ensureDirectoryExists($this->dir);
         File::put($this->dir.'/en.json', json_encode(['Hoy' => 'Today', 'Unidad {0} de {1}' => 'Unit {0} of {1}']));
-        config(['i18n.path' => $this->dir, 'i18n.learned_path' => $this->dir.'/learned', 'vocab.anthropic.key' => 'test-key']);
+        config(['i18n.path' => $this->dir, 'i18n.learned_path' => $this->dir.'/learned', 'vocab.ai_gateway.key' => 'test-key']);
     }
 
     protected function tearDown(): void
@@ -72,11 +73,11 @@ class UiTranslationsTest extends TestCase
     {
         Sanctum::actingAs(User::factory()->create());
         $this->postJson('/api/i18n/missing', ['lang' => 'en', 'keys' => ['Tus palabras', 'Nuevas hoy: {0} de {1}', 'Roto {0}']]);
-        Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => json_encode([
+        Http::fake(['127.0.0.1:8000/api/ai/chat' => Http::response(['reply' => json_encode([
             'Tus palabras' => 'Your words',
             'Nuevas hoy: {0} de {1}' => 'New today: {0} of {1}',
             'Roto {0}' => 'Broken', // pierde el hueco: no se acepta
-        ])]]])]);
+        ])])]);
 
         $this->artisan('i18n:translate')->assertSuccessful();
 
@@ -114,5 +115,18 @@ class UiTranslationsTest extends TestCase
         $this->assertSame('Exit', $lang['Salir']);
         $this->assertSame('Today', $lang['Hoy']);
         $this->assertFileDoesNotExist($this->dir.'/learned/en.json');
+    }
+
+    public function test_many_texts_are_sent_in_groups_that_fit_the_gateway(): void
+    {
+        $ui = app(UiTranslations::class);
+        $keys = array_map(fn ($i) => str_repeat("texto {$i} ", 30), range(1, 100));   // ~31,000 characters in all
+        $groups = $ui->groups($keys, 5000);
+
+        $this->assertGreaterThan(1, count($groups));
+        $this->assertSame($keys, array_merge(...$groups));   // nothing lost, same order
+        foreach ($groups as $g) {
+            $this->assertLessThanOrEqual(5000, array_sum(array_map(fn ($k) => mb_strlen($k) + 8, $g)));
+        }
     }
 }

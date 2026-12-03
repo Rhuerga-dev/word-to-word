@@ -24,7 +24,7 @@ class PathTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['vocab.anthropic.key' => 'test-key', 'units.words_target' => 2, 'units.levels' => ['B1' => [
+        config(['vocab.ai_gateway.key' => 'test-key', 'units.words_target' => 2, 'units.levels' => ['B1' => [
             ['id' => 'b1-one', 'title' => 'Uno', 'words' => ['client', 'budget', 'invoice'], 'sound' => 'θ', 'scenario' => 'upwork_call', 'shadow' => 'a phone call with a client'],
             ['id' => 'b1-two', 'title' => 'Dos', 'words' => ['doctor'], 'sound' => 'v', 'scenario' => 'doctor', 'shadow' => 'at the doctor'],
         ]]]);
@@ -104,8 +104,8 @@ class PathTest extends TestCase
         $s = SpeakingSession::create(['user_id' => $this->user->id, 'scenario' => 'upwork_call', 'day' => $this->day()]);
 
         Http::fake(['*' => Http::sequence()
-            ->push(['content' => [['type' => 'text', 'text' => "SCORE: 4\nFEEDBACK: Respondiste poco."]]])
-            ->push(['content' => [['type' => 'text', 'text' => "SCORE: 8\nFEEDBACK: ¡Muy bien! Explicaste tu experiencia con claridad."]]])]);
+            ->push(['reply' => "SCORE: 4\nFEEDBACK: Respondiste poco."])
+            ->push(['reply' => "SCORE: 8\nFEEDBACK: ¡Muy bien! Explicaste tu experiencia con claridad."])]);
 
         $this->postJson('/api/path/units/b1-one/test', ['session_id' => $s->id, 'messages' => $this->messages(6)])
             ->assertJsonPath('passed', false)->assertJsonPath('score', 4)->assertJsonPath('path.units.1.state', 'locked');
@@ -124,7 +124,7 @@ class PathTest extends TestCase
     public function test_units_sync_creates_the_missing_words(): void
     {
         config(['units.levels' => ['B1' => [['id' => 'x', 'title' => 'X', 'words' => ['client', 'luggage'], 'sound' => 'θ', 'scenario' => 'free', 'shadow' => 'x']]]]);
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => '{"luggage": {"translation": "equipaje", "example": "My *luggage* is heavy.", "example_es": "Mi equipaje pesa."}}']]])]);
+        Http::fake(['*' => Http::response(['reply' => '{"luggage": {"translation": "equipaje", "example": "My *luggage* is heavy.", "example_es": "Mi equipaje pesa."}}'])]);
         $this->artisan('units:sync')->assertSuccessful();
         $this->assertSame(UnitService::SOURCE, Word::firstWhere('word', 'luggage')->source);
         $this->assertSame(1, Word::where('word', 'client')->count());

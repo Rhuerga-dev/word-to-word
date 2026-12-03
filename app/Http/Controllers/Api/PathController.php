@@ -61,7 +61,7 @@ class PathController extends Controller
         $u = $this->units->openFor($user, $unit);
         abort_unless($u, 404, 'Esa unidad no está disponible.');
         abort_unless($u['test_ready'], 422, 'Antes de la prueba termina los otros pasos de la unidad.');
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
         $data = $request->validate([
             'session_id' => ['required', 'integer'],
             'messages' => ['required', 'array', 'min:2', 'max:60'],

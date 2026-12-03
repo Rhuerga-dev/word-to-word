@@ -267,25 +267,46 @@ class NextLevelTest extends TestCase
         Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'anthropic.com'));
     }
 
-    public function test_if_the_gateway_is_down_it_falls_back_to_the_direct_key(): void
+    public function test_if_the_gateway_is_down_it_never_calls_anthropic_directly(): void
     {
+        // Even with an old ANTHROPIC_API_KEY still in .env, the direct path no longer exists (3-dec-2026).
         config(['vocab.ai_gateway.key' => 'k', 'vocab.anthropic.key' => 'direct']);
         Http::fake([
             '127.0.0.1:8000/*' => Http::response(['message' => 'down'], 503),
-            'api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => "a\nb\nc"]]]),
+            'api.anthropic.com/*' => Http::response(['reply' => "a\nb\nc"]),
         ]);
-        $this->assertSame(['a', 'b', 'c'], app(ClaudeService::class)->suggestAid('x', 'y'));
+        try {
+            app(ClaudeService::class)->suggestAid('x', 'y');
+            $this->fail('should throw so the app shows its usual "try again" message');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('gateway', $e->getMessage());
+        }
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'anthropic.com'));
     }
 
-    public function test_the_gateway_daily_limit_is_not_skipped_with_the_direct_key(): void
+    public function test_the_gateway_daily_limit_is_not_skipped_and_not_retried(): void
     {
         config(['vocab.ai_gateway.key' => 'k', 'vocab.anthropic.key' => 'direct']);
-        Http::fake([
-            '127.0.0.1:8000/*' => Http::response(['message' => 'limit'], 429),
-            'api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => "a\nb\nc"]]]),
-        ]);
+        Http::fake(['127.0.0.1:8000/*' => Http::response(['message' => 'limit'], 429)]);
+        try {
+            app(ClaudeService::class)->define(['borrow']);   // a night batch: retries only on 5xx
+            $this->fail('should throw');
+        } catch (\RuntimeException) {
+        }
+        Http::assertSentCount(1);
+    }
+
+    public function test_without_the_gateway_key_ai_is_off_even_with_an_anthropic_key(): void
+    {
+        config(['vocab.ai_gateway.key' => null, 'vocab.anthropic.key' => 'direct']);
+        Http::fake();
+        $this->assertFalse(app(ClaudeService::class)->enabled());
         $this->expectException(\RuntimeException::class);
-        app(ClaudeService::class)->suggestAid('x', 'y');
+        try {
+            app(ClaudeService::class)->suggestAid('x', 'y');
+        } finally {
+            Http::assertNothingSent();
+        }
     }
 
     public function test_long_conversations_drop_the_oldest_turns_to_fit_the_gateway(): void

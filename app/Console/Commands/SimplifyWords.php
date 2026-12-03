@@ -24,7 +24,7 @@ class SimplifyWords extends Command
     public function handle(ClaudeService $claude): int
     {
         if (! $claude->enabled()) {
-            $this->warn('Sin ANTHROPIC_API_KEY: no se hace nada.');
+            $this->warn('Sin HUERGA_AI_KEY: no se hace nada.');
 
             return self::SUCCESS;
         }

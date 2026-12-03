@@ -128,7 +128,7 @@ class SpeakingController extends Controller
     {
         abort_unless($session->user_id === $request->user()->id, 404);
         abort_unless($session->scenario === 'narrate', 422, 'Esta sesión no es una narración.');
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
         $data = $request->validate(['text' => ['required', 'string', 'min:3', 'max:4000']]);
         $user = $request->user();
 
@@ -166,7 +166,7 @@ class SpeakingController extends Controller
             return $text + ['theme' => $theme, 'level' => $level];
         }
 
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
         try {
             $text = Cache::remember("shadowing:{$level}:{$day->toDateString()}:{$i}", now()->addDays(2), fn () => $claude->shadowingText($level, $theme));
         } catch (Throwable $e) {
@@ -197,7 +197,7 @@ class SpeakingController extends Controller
     {
         abort_unless($session->user_id === $request->user()->id, 404);
         abort_unless($session->scenario === 'picture', 422, 'Esta sesión no es de describir una foto.');
-        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (ANTHROPIC_API_KEY).');
+        abort_unless($claude->enabled(), 503, 'La IA no está configurada en el servidor (HUERGA_AI_KEY).');
         $data = $request->validate([
             'text' => ['required', 'string', 'min:3', 'max:4000'],
             'image_url' => ['required', 'string', 'max:1000'],

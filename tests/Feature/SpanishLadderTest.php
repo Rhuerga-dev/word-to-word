@@ -170,23 +170,23 @@ class SpanishLadderTest extends TestCase
 
     public function test_the_coach_explains_in_the_language_of_the_step(): void
     {
-        config(['vocab.anthropic.key' => 'test-key']);
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => "COMMENT: Nice.\nBETTER: I like it.\nFEEDBACK: Good job.\nFIX: he go => he goes | third person adds -s | verb"]]])]);
+        config(['vocab.ai_gateway.key' => 'test-key']);
+        Http::fake(['*' => Http::response(['reply' => "COMMENT: Nice.\nBETTER: I like it.\nFEEDBACK: Good job.\nFIX: he go => he goes | third person adds -s | verb"])]);
         $s = SpeakingSession::create(['user_id' => $this->user->id, 'scenario' => 'narrate', 'day' => $this->day(), 'topic' => 'your day']);
 
         $this->user->forceFill(['spanish_step' => 4])->save();
         $this->postJson("/api/speaking/sessions/{$s->id}/narration", ['text' => 'he go to work'])->assertOk();
-        Http::assertSent(fn (HttpRequest $r) => str_contains($r['system'], '"FEEDBACK:" in English') && ! str_contains($r['system'], 'in Spanish'));
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r['message'], '"FEEDBACK:" in English') && ! str_contains($r['message'], 'in Spanish'));
 
         $this->user->forceFill(['spanish_step' => 1])->save();
         $this->postJson("/api/speaking/sessions/{$s->id}/narration", ['text' => 'he go to work'])->assertOk();
-        Http::assertSent(fn (HttpRequest $r) => str_contains($r['system'], '"FEEDBACK:" in Spanish'));
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r['message'], '"FEEDBACK:" in Spanish'));
     }
 
     public function test_translate_a_short_text_counts_as_spanish(): void
     {
-        config(['vocab.anthropic.key' => 'test-key']);
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => 'Buen trabajo.']]])]);
+        config(['vocab.ai_gateway.key' => 'test-key']);
+        Http::fake(['*' => Http::response(['reply' => 'Buen trabajo.'])]);
         $this->postJson('/api/spanish/translate', ['text' => 'Good job.'])->assertOk()->assertJsonPath('text', 'Buen trabajo.');
         $this->getJson('/api/spanish')->assertJsonPath('today', 1);
     }

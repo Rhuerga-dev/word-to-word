@@ -18,7 +18,7 @@ class DemoTest extends TestCase
     {
         parent::setUp();
         // Nunca llamar a Claude ni a Azure de verdad desde las pruebas.
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => 'ok']]], 200)]);
+        Http::fake(['*' => Http::response(['reply' => 'ok'], 200)]);
         for ($i = 1; $i <= 60; $i++) {
             Word::create(['word' => 'word'.$i, 'rank' => $i, 'source' => 'ngsl', 'translation' => 'palabra '.$i, 'example' => 'A *word'.$i.'* here.']);
         }

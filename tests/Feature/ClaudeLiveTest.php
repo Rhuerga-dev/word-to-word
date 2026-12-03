@@ -13,16 +13,11 @@ use Tests\TestCase;
  */
 class ClaudeLiveTest extends TestCase
 {
-    /** Sin gateway: las llamadas van directas al API de Claude, que es donde está el reintento. */
+    /** All AI goes through the panel gateway (there is no direct Anthropic call any more). */
     private function useDirectApi(): void
     {
-        config([
-            'vocab.ai_gateway.key' => null,
-            'vocab.anthropic.key' => 'test-key',
-            'vocab.anthropic.model' => 'claude-test',
-            'vocab.anthropic.version' => '2023-06-01',
-        ]);
-        Http::fake(['api.anthropic.com/*' => Http::response(['error' => ['message' => 'boom']], 500)]);
+        config(['vocab.ai_gateway.key' => 'test-key']);
+        Http::fake(['127.0.0.1:8000/*' => Http::response(['message' => 'boom'], 500)]);
     }
 
     public function test_una_llamada_en_vivo_no_reintenta(): void
@@ -54,6 +49,6 @@ class ClaudeLiveTest extends TestCase
         }
 
         $this->assertTrue($threw, 'debería fallar al 500');
-        Http::assertSentCount(2);   // retry(2) = 2 intentos en total (1 + 1 reintento)
+        Http::assertSentCount(2);   // a 5xx from the gateway: retry(2) = 2 intentos en total (1 + 1 reintento)
     }
 }

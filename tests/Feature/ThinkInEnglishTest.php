@@ -23,7 +23,7 @@ class ThinkInEnglishTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['vocab.anthropic.key' => 'test-key']);
+        config(['vocab.ai_gateway.key' => 'test-key']);
         $this->user = User::factory()->create(['cefr_level' => 'B1']);
         Sanctum::actingAs($this->user);
     }
@@ -49,7 +49,7 @@ class ThinkInEnglishTest extends TestCase
 
     public function test_definitions_are_written_for_studied_words_and_never_give_the_answer_away(): void
     {
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => '{"borrow": "to take something and give it back later", "hand": "the hand at the end of your arm"}']]])]);
+        Http::fake(['*' => Http::response(['reply' => '{"borrow": "to take something and give it back later", "hand": "the hand at the end of your arm"}'])]);
         $borrow = Word::create(['word' => 'borrow', 'rank' => 1, 'source' => 'ngsl', 'translation' => 'pedir prestado', 'example' => 'Can I *borrow* it?']);
         $hand = Word::create(['word' => 'hand', 'rank' => 2, 'source' => 'ngsl', 'translation' => 'mano', 'example' => 'My *hand*.']);
         $unseen = Word::create(['word' => 'cloud', 'rank' => 3, 'source' => 'ngsl', 'translation' => 'nube', 'example' => 'A *cloud*.']);
@@ -62,7 +62,7 @@ class ThinkInEnglishTest extends TestCase
         $this->assertSame('to take something and give it back later', $borrow->refresh()->definition);
         $this->assertNull($hand->refresh()->definition);   // usaba la propia palabra
         $this->assertNull($unseen->refresh()->definition); // nadie la estudia todavía
-        Http::assertSent(fn (HttpRequest $r) => ! str_contains($r->data()['messages'][0]['content'], 'cloud'));
+        Http::assertSent(fn (HttpRequest $r) => ! str_contains($r->data()['message'], 'cloud'));
     }
 
     public function test_the_time_to_start_speaking_is_averaged_per_session_and_week(): void
@@ -88,14 +88,14 @@ class ThinkInEnglishTest extends TestCase
         $this->assertNotSame($r->json('topic.en'), $this->postJson('/api/speaking/sessions', ['scenario' => 'narrate', 'skip' => 1])->json('topic.en'));
 
         $fixes = implode("\n", array_map(fn ($i) => "FIX: I go{$i} => I went{$i} | pasado", range(1, 7)));
-        Http::fake(['*' => Http::response(['content' => [['type' => 'text', 'text' => "COMMENT: Sounds like a busy morning!\nBETTER: This morning I woke up early and went to the gym.\nFEEDBACK: ¡Muy bien!\n{$fixes}"]]])]);
+        Http::fake(['*' => Http::response(['reply' => "COMMENT: Sounds like a busy morning!\nBETTER: This morning I woke up early and went to the gym.\nFEEDBACK: ¡Muy bien!\n{$fixes}"])]);
         $this->postJson("/api/speaking/sessions/{$id}/turns", ['text' => 'this morning I wake up early and I go to the gym', 'ms' => 5000])->assertOk();
 
         $fb = $this->postJson("/api/speaking/sessions/{$id}/narration", ['text' => 'this morning I wake up early and I go to the gym'])->assertOk();
         $fb->assertJsonPath('comment', 'Sounds like a busy morning!')->assertJsonPath('better', 'This morning I woke up early and went to the gym.');
         $this->assertCount(5, $fb->json('mistakes'));
         $this->assertSame(5, SpeakingMistake::where('speaking_session_id', $id)->count());
-        Http::assertSent(fn (HttpRequest $req) => str_contains($req->data()['system'], SpeakingSession::find($id)->topic));
+        Http::assertSent(fn (HttpRequest $req) => str_contains($req->data()['message'], SpeakingSession::find($id)->topic));
 
         $this->getJson('/api/speaking/stats')->assertJsonPath('narrated_today', true);
     }

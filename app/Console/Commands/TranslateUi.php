@@ -16,7 +16,7 @@ class TranslateUi extends Command
     public function handle(UiTranslations $ui, ClaudeService $claude): int
     {
         if (! $claude->enabled()) {
-            $this->warn('Sin ANTHROPIC_API_KEY: no se traduce nada.');
+            $this->warn('Sin HUERGA_AI_KEY: no se traduce nada.');
 
             return self::SUCCESS;
         }
