@@ -7,7 +7,7 @@ _Última actualización: 2026-12-03_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
-- **App Android** (`mobile/`, Flutter): **1.0.14 (16)** en Play (prueba interna) con Shorebird; parches 1–3, **4** (15/11: protector de racha, informe semanal, recordatorio automático) **5** (loader al pensar), **6** («I heard» y consejos en Oído), **7** (nota por voz más tolerante) **8** (avisa «repeat/slower» para la escalera) **9** (registro con código de invitación) **10** (loader «Evaluando…» en errores para repasar) **11** (errores: «Dilo así:» con la frase correcta desde el principio) **12** (errores: tocar el micro para terminar, espera de silencio 1,1 s) **13** (mini-taller de la palabra que fallas) y **14** (manos libres: tocar la barra para terminar, consejos en paralelo), todos del 15/11; **15** (16/11: loaders de Taller/Sonido y Oído) **16** (16/11: shadowing de la unidad en la app) **17** (17/11: prueba de la unidad —conversación con nota— en la app) **18** (18/11: Brainy, la mascota) y **19** (18/11: cuidados de Brainy y Modo Brainy).
+- **App Android** (`mobile/`, Flutter): **1.0.15 (17)** compilada con Shorebird el 03/12 (falta subirla a Play); **1.0.14 (16)** en Play (prueba interna) con Shorebird; parches 1–3, **4** (15/11: protector de racha, informe semanal, recordatorio automático) **5** (loader al pensar), **6** («I heard» y consejos en Oído), **7** (nota por voz más tolerante) **8** (avisa «repeat/slower» para la escalera) **9** (registro con código de invitación) **10** (loader «Evaluando…» en errores para repasar) **11** (errores: «Dilo así:» con la frase correcta desde el principio) **12** (errores: tocar el micro para terminar, espera de silencio 1,1 s) **13** (mini-taller de la palabra que fallas) y **14** (manos libres: tocar la barra para terminar, consejos en paralelo), todos del 15/11; **15** (16/11: loaders de Taller/Sonido y Oído) **16** (16/11: shadowing de la unidad en la app) **17** (17/11: prueba de la unidad —conversación con nota— en la app) **18** (18/11: Brainy, la mascota) y **19** (18/11: cuidados de Brainy y Modo Brainy).
 - Tests: servidor 280 ✓ (19/11), app 189 ✓ (+2 saltados), `flutter analyze` limpio (19/11). Último parche de Shorebird: **26** (19/11).
 - Repasos con **FSRS** desde el 15/11 (`VOCAB_SRS=classic` en .env vuelve al sistema de saltos fijos).
 - iPhone: web en pantalla de inicio y, desde el 15/11, **app nativa instalada con Xcode** en el iPhone Air (R3Y), firma del equipo PTJG6N43MX válida hasta 15/11/2027. Reinstalar: `flutter build ios --release` y `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`. Sin notificaciones push de Apple (los avisos son locales). Se instala por wifi (el iPhone está emparejado en red local); no caduca a los 7 días: firma de pago hasta 15/11/2027.
@@ -15,6 +15,9 @@ _Última actualización: 2026-12-03_
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
 ## Funciones hechas (recientes)
+- (03/12) **Versión 1.0.15 (17)** compilada: `shorebird release android --flutter-version=3.47.9` (en el iMac por SSH hace falta
+  `ANDROID_HOME=/Volumes/iMac/Users/rhuerga/Library/Android/sdk`; Shorebird ya está en 1.6.152, cuyo Flutter por defecto es 3.50.1,
+  por eso se fija 3.47.9). `appVersion` de `lib/core/config/env.dart` también cambia (un test lo exige). App 221 tests ✓ (+2 saltados).
 - (03/12) **Aviso de Play «pantalla de borde a borde» (Android 15)**: la app ya se dibuja detrás de la barra de estado y de la
   barra de gestos/navegación en **todas** las versiones de Android (antes solo en Android 15+, donde es obligatorio al apuntar a
   SDK 35/36). **Nativo**: `MainActivity.onCreate` llama a `WindowCompat.enableEdgeToEdge(window)` (lo que pide Play; FlutterActivity
@@ -229,8 +232,10 @@ _Última actualización: 2026-12-03_
 - Recursos de la tienda: icono 512, gráfico 1024×500 y 4 capturas en `mobile/store/`.
 
 ## Pendiente (Reynaldo)
-- [ ] **Subir la 1.0.15 a Play** (borde a borde, 03/12): subir versión en `pubspec.yaml`, `shorebird release android`, subir el
-  bundle y comprobar que el aviso de Play desaparece. Probar en un teléfono real con Android 15/16 y en uno antiguo (botones de abajo).
+- [ ] **Subir la 1.0.15 (17) a Play → Prueba interna** (borde a borde, 03/12). Ya compilada con Shorebird (release 1.0.15+17,
+  Flutter 3.47.9, commit `9dabf56`); el bundle está en el Escritorio del iMac: `~/Desktop/W2W-1.0.15.aab` (60 MB, firmado con la
+  clave de subida). Falta: subirla, comprobar que el aviso de Play desaparece y probarla en un teléfono real con Android 15/16 y en
+  uno antiguo (botones de abajo). Los parches nuevos irán con `--release-version=1.0.15+17`.
 - [ ] Ver el aviso «Hoy no hay palabras nuevas» en Hoy (web clásica y Android tras abrir 2 veces, **parche 34**). Con tus ~49 repasos debería salir. No probado en teléfono real.
 - [ ] Probar en el **iPhone (web en pantalla de inicio)**: Ajustes (curso, tu trabajo, Brainy), el nacimiento de Brainy, Modo Brainy y un
   botón de cuidado; un error para repasar diciendo mal una palabra (mini-taller). Activar «Avisos de Brainy» y ver que llega uno
