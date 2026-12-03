@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\AzureSpeechUnavailable;
 use App\Services\PronunciationService;
 use App\Services\SrsService;
 use Illuminate\Http\Request;
@@ -72,6 +73,8 @@ class PronunciationLabController extends Controller
 
         try {
             $result = $pron->assess($request->file('audio')->get(), trim($data['text']));
+        } catch (AzureSpeechUnavailable) {
+            return PronunciationController::scoringUnavailable();
         } catch (Throwable $e) {
             report($e);
             abort(502, 'No se pudo evaluar el audio ahora. Intenta otra vez.');

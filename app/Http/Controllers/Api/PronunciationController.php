@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\UserWord;
 use App\Models\Word;
+use App\Services\AzureSpeechUnavailable;
 use App\Services\PronunciationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,8 @@ class PronunciationController extends Controller
             abort_unless($pron->enabled(), 503, 'La evaluación de pronunciación no está configurada (AZURE_SPEECH_KEY).');
             try {
                 $result = $pron->assess($request->file('audio')->get(), $reference);
+            } catch (AzureSpeechUnavailable) {
+                return self::scoringUnavailable();
             } catch (Throwable $e) {
                 report($e);
                 abort(502, 'No se pudo evaluar el audio ahora. Intenta otra vez.');
@@ -81,6 +84,8 @@ class PronunciationController extends Controller
 
         try {
             $result = $pron->assess($request->file('audio')->get(), $text);
+        } catch (AzureSpeechUnavailable) {
+            return ['available' => false, 'words' => []];   // expected while Azure is down: no report per request
         } catch (Throwable $e) {
             report($e);
 
@@ -121,5 +126,17 @@ class PronunciationController extends Controller
                     ->increment('count');
             }
         }
+    }
+
+    /**
+     * Pronunciation scoring is Azure only. While Azure is down: a friendly message (not a 502) that every client
+     * already shows; the app's word drill and shadowing move on by themselves.
+     */
+    public static function scoringUnavailable()
+    {
+        return response()->json([
+            'message' => 'La evaluación de pronunciación no está disponible ahora mismo. Puedes seguir con el ejercicio.',
+            'available' => false,
+        ], 503, ['Retry-After' => '60']);
     }
 }

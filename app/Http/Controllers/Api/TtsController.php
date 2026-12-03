@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\AzureSpeechUnavailable;
 use App\Services\TtsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -24,14 +25,30 @@ class TtsController extends Controller
         try {
             // «en» = el idioma que se aprende; «es» = el del alumno (ver CurrentCourse::languageFor).
             $path = $tts->audio(trim($data['text']), app(\App\Support\CurrentCourse::class)->languageFor($data['lang']), (bool) ($data['slow'] ?? false), $data['provider'] ?? null);
+        } catch (AzureSpeechUnavailable) {
+            // Expected while Azure is down (already logged once by AzureSpeech): the app reads it with the phone's voice.
+            return self::useDeviceVoice();
         } catch (Throwable $e) {
             report($e);
-            abort(502, 'No se pudo generar la voz ahora.');
+
+            return self::useDeviceVoice();
         }
 
         return response()->file(Storage::disk('local')->path($path), [
             'Content-Type' => 'audio/mpeg',
             'Cache-Control' => 'private, max-age=2592000',
         ]);
+    }
+
+    /**
+     * No natural voice right now. Both clients already fall back on any non-200 answer
+     * (web: the browser's voice; app: the text stays on screen), so this is a 503 with a clear message, never a 502.
+     */
+    private static function useDeviceVoice()
+    {
+        return response()->json([
+            'message' => 'La voz natural no está disponible ahora mismo.',
+            'fallback' => 'device',
+        ], 503, ['Retry-After' => '60']);
     }
 }

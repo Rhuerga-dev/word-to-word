@@ -7,6 +7,7 @@ use App\Models\SpeakingMistake;
 use App\Models\SpeakingSession;
 use App\Services\ClaudeService;
 use App\Services\PictureService;
+use App\Services\AzureSpeechUnavailable;
 use App\Services\PronunciationService;
 use App\Services\SpeakingService;
 use App\Services\SrsService;
@@ -68,13 +69,15 @@ class SpeakingController extends Controller
     /** Solo transcribe un audio corto (hasta ~15 s): órdenes de voz y notas del modo manos libres de la app. */
     public function transcribe(Request $request, PronunciationService $pron)
     {
-        abort_unless($pron->enabled(), 503, 'La transcripción de voz no está configurada en el servidor (AZURE_SPEECH_KEY).');
+        abort_unless($pron->canTranscribe(), 503, 'La transcripción de voz no está configurada en el servidor (AZURE_SPEECH_KEY).');
         $data = $request->validate(['audio' => ['required', 'file', 'max:1024'], 'lang' => ['sometimes', 'in:en,es']]);
         // El manos libres de la web en el iPhone también escucha respuestas en español (escalón 1).
         // «en» = el idioma que se aprende (el del curso); «es» = español del alumno. (Paso 5: que la app diga «learn»/«from».)
         $language = ($data['lang'] ?? 'en') === 'es' ? app(\App\Support\CurrentCourse::class)->nativeLocale() : app(\App\Support\CurrentCourse::class)->speechLocale();
         try {
             $text = $pron->transcribe($request->file('audio')->get(), $language)['text'];
+        } catch (AzureSpeechUnavailable) {
+            return self::speechUnavailable();
         } catch (Throwable $e) {
             report($e);
             abort(502, 'No se pudo entender el audio ahora. Intenta otra vez.');
@@ -96,11 +99,13 @@ class SpeakingController extends Controller
         $reaction = $request->validate(['reaction_ms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:60000']])['reaction_ms'] ?? null;
 
         if ($request->hasFile('audio')) {
-            abort_unless($pron->enabled(), 503, 'La transcripción de voz no está configurada en el servidor (AZURE_SPEECH_KEY).');
+            abort_unless($pron->canTranscribe(), 503, 'La transcripción de voz no está configurada en el servidor (AZURE_SPEECH_KEY).');
             $request->validate(['audio' => ['required', 'file', 'max:4096']]);   // ~60 s de WAV 16 kHz mono
             try {
                 // Conversación: habla libre → Whisper local (gratis), con Azure de respaldo.
                 $out = $pron->transcribe($request->file('audio')->get(), freeSpeech: true);   // en el idioma del curso
+            } catch (AzureSpeechUnavailable) {
+                return self::speechUnavailable();
             } catch (Throwable $e) {
                 report($e);
                 abort(502, 'No se pudo entender el audio ahora. Intenta otra vez.');
@@ -249,10 +254,12 @@ class SpeakingController extends Controller
         abort_unless($mistake->user_id === $request->user()->id, 404);
 
         if ($request->hasFile('audio')) {
-            abort_unless($pron->enabled(), 503, 'La transcripción de voz no está configurada en el servidor (AZURE_SPEECH_KEY).');
+            abort_unless($pron->canTranscribe(), 503, 'La transcripción de voz no está configurada en el servidor (AZURE_SPEECH_KEY).');
             $request->validate(['audio' => ['required', 'file', 'max:2048']]);
             try {
                 $heard = $pron->transcribe($request->file('audio')->get())['text'];
+            } catch (AzureSpeechUnavailable) {
+                return self::speechUnavailable();
             } catch (Throwable $e) {
                 report($e);
                 abort(502, 'No se pudo entender el audio ahora. Intenta otra vez.');
@@ -297,5 +304,14 @@ class SpeakingController extends Controller
         $request->user()->forceFill($data)->save();
 
         return $this->speaking->stats($request->user());
+    }
+
+    /** Neither Azure nor the local Whisper can listen right now: a clear message, not a 502 (already logged by AzureSpeech). */
+    private static function speechUnavailable()
+    {
+        return response()->json([
+            'message' => 'El reconocimiento de voz no está disponible ahora mismo. Intenta otra vez en unos minutos.',
+            'available' => false,
+        ], 503, ['Retry-After' => '60']);
     }
 }

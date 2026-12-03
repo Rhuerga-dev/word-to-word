@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -17,6 +19,44 @@ class PronunciationService
     public function enabled(): bool
     {
         return filled(config('vocab.azure_speech.key'));
+    }
+
+    /** Speech to text works with Azure or with the local Whisper. */
+    public function canTranscribe(): bool
+    {
+        return $this->enabled() || filled(config('vocab.whisper.url'));
+    }
+
+    /**
+     * Sends audio to Azure through the circuit breaker.
+     * Rejected key / outage / timeout → AzureSpeechUnavailable (and Azure is not called again for a while).
+     */
+    private function azurePost(string $url, array $headers, string $wavBytes): Response
+    {
+        $azure = app(AzureSpeech::class);
+        if (! $azure->available()) {
+            throw new AzureSpeechUnavailable('Azure Speech no disponible ahora.');
+        }
+        try {
+            $response = Http::withHeaders(['Ocp-Apim-Subscription-Key' => config('vocab.azure_speech.key')] + $headers)
+                ->withBody($wavBytes, 'audio/wav; codecs=audio/pcm; samplerate=16000')
+                ->connectTimeout(3)
+                ->timeout(30)
+                ->post($url);
+        } catch (ConnectionException) {
+            $azure->trip(0);
+            throw new AzureSpeechUnavailable('Azure Speech no responde.');
+        }
+        if ($response->failed()) {
+            if (AzureSpeech::isOutage($response->status())) {
+                $azure->trip($response->status());
+                throw new AzureSpeechUnavailable('Error de Azure Speech: '.$response->status());
+            }
+            throw new RuntimeException('Error de Azure Speech: '.$response->status());
+        }
+        $azure->recovered();
+
+        return $response;
     }
 
     public function assess(string $wavBytes, string $referenceText): array
@@ -38,18 +78,7 @@ class PronunciationService
         $url = "https://{$region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1"
             .'?language='.$this->locale().'&format=detailed';
 
-        $response = Http::withHeaders([
-            'Ocp-Apim-Subscription-Key' => config('vocab.azure_speech.key'),
-            'Pronunciation-Assessment' => $config,
-            'Accept' => 'application/json',
-        ])
-            ->withBody($wavBytes, 'audio/wav; codecs=audio/pcm; samplerate=16000')
-            ->timeout(30)
-            ->post($url);
-
-        if ($response->failed()) {
-            throw new RuntimeException('Error de Azure Speech: '.$response->status());
-        }
+        $response = $this->azurePost($url, ['Pronunciation-Assessment' => $config, 'Accept' => 'application/json'], $wavBytes);
         AiUsage::speech('assess', $wavBytes);
 
         $json = $response->json();
@@ -112,12 +141,14 @@ class PronunciationService
      * Voz a texto. [$freeSpeech] = habla libre (conversación): se usa Whisper en este Mac (gratis).
      * Lo corto que se califica (repetir, órdenes, errores) sigue en Azure, que no "arregla" lo que dices.
      * Si Whisper no está o falla, Azure como siempre.
+     * If Azure can not be used (rejected key, outage), the short audio also goes to Whisper.
      */
     public function transcribe(string $wavBytes, ?string $language = null, bool $freeSpeech = false): array
     {
         $language ??= $this->locale();
         $secs = max(0, (strlen($wavBytes) - 44) / 32000);
-        if (($freeSpeech || $secs >= self::LOCAL_FROM_SECS) && $this->whisperUp()) {
+        $whisperFirst = $freeSpeech || $secs >= self::LOCAL_FROM_SECS;
+        if ($whisperFirst && $this->whisperUp()) {
             try {
                 return $this->whisper($wavBytes, $language);
             } catch (Throwable $e) {
@@ -126,7 +157,21 @@ class PronunciationService
             }
         }
 
-        return $this->azureTranscribe($wavBytes, $language);
+        try {
+            return $this->azureTranscribe($wavBytes, $language);
+        } catch (AzureSpeechUnavailable $e) {
+            if ($whisperFirst || ! $this->whisperUp()) {
+                throw $e;   // Whisper already failed (or is not there): nothing else to try
+            }
+        }
+
+        try {
+            return $this->whisper($wavBytes, $language);
+        } catch (Throwable $e) {
+            Cache::put('whisper:up', false, 60);
+            report($e);
+            throw new AzureSpeechUnavailable('Ni Azure ni Whisper pueden transcribir ahora.', 0, $e);
+        }
     }
 
     /** ¿Hay Whisper local configurado y no falló hace poco? (WHISPER_URL en el .env). */
@@ -178,24 +223,14 @@ class PronunciationService
     {
         $language ??= $this->locale();
         if (! $this->enabled()) {
-            throw new RuntimeException('Falta AZURE_SPEECH_KEY en el archivo .env');
+            throw new AzureSpeechUnavailable('Falta AZURE_SPEECH_KEY en el archivo .env');
         }
 
         $region = config('vocab.azure_speech.region');
         $url = "https://{$region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1"
             .'?language='.$language.'&format=detailed&wordLevelTimestamps=true&profanity=raw';
 
-        $response = Http::withHeaders([
-            'Ocp-Apim-Subscription-Key' => config('vocab.azure_speech.key'),
-            'Accept' => 'application/json',
-        ])
-            ->withBody($wavBytes, 'audio/wav; codecs=audio/pcm; samplerate=16000')
-            ->timeout(30)
-            ->post($url);
-
-        if ($response->failed()) {
-            throw new RuntimeException('Error de Azure Speech: '.$response->status());
-        }
+        $response = $this->azurePost($url, ['Accept' => 'application/json'], $wavBytes);
         AiUsage::speech('transcribe', $wavBytes);
 
         $json = $response->json();

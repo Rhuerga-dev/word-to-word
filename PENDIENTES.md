@@ -15,6 +15,13 @@ _Última actualización: 2026-12-03_
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
 ## Funciones hechas (recientes)
+- (03/12) **Azure Speech rechaza la clave (401) desde las 11:57**: antes cada frase daba 502. Ahora (`AzureSpeech`, «cortacircuitos»):
+  tras un 401/403 no se llama a Azure en 10 min (5xx/429/sin respuesta: 1 min) y se anota **una** línea cada 10 min
+  («Azure Speech: clave rechazada (401)», nivel error para que salga en el panel). **Voz**: frases ya guardadas siguen sonando;
+  las nuevas → Kokoro si está encendido, si no 503 `{fallback:"device"}` (web: voz del navegador; app: sin voz, el texto queda).
+  **Voz a texto** → Whisper local. **Nota de pronunciación** (solo Azure) → 503 «La evaluación de pronunciación no está disponible
+  ahora mismo. Puedes seguir con el ejercicio.» (la app sigue sola en mini-taller y shadowing). `php artisan speech:status [--probe]`.
+  **Falta (Reynaldo)**: renovar la clave en Azure y ponerla en `.env`. Idea: voz inglesa Piper (~60 MB) en la PC para no depender de Azure.
 - (03/12) **IA solo por la pasarela del panel** (paso 1 de «una sola Brainy»): `ClaudeService` ya no llama a Anthropic directo
   (antes, si el panel fallaba, usaba `ANTHROPIC_API_KEY` **sin tope diario**). Si el panel falla, sale el mensaje de siempre
   («La IA no respondió…»). Los lotes de noche reintentan 1 vez solo con error 5xx (nunca con 429). `i18n:translate` manda los

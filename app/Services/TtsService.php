@@ -91,9 +91,11 @@ class TtsService
         $ssml = '<speak version="1.0" xml:lang="'.$xmlLang.'"><voice name="'.$voice.'">'
             .'<prosody rate="'.$rate.'">'.$this->body($text, $slow).'</prosody></voice></speak>';
 
-        // Si Azure acaba de fallar por red o caída, no esperar otra vez: la app usa la voz del teléfono.
-        if (Cache::get('tts:azure-down')) {
-            throw new RuntimeException('Azure TTS caído hace poco; se reintenta en un minuto.');
+        // Azure failed a moment ago (rejected key, outage, timeout): don't wait for it again.
+        // The local voice answers if it is on; if not, the app uses the phone's voice.
+        $azure = app(AzureSpeech::class);
+        if (! $azure->available()) {
+            return $this->localOrGiveUp($text, $lang, $slow, $provider);
         }
         $region = config('vocab.azure_speech.region');
         try {
@@ -103,22 +105,40 @@ class TtsService
                 'User-Agent' => 'word-to-word',
             ])->withBody($ssml, 'application/ssml+xml')
                 ->post("https://{$region}.tts.speech.microsoft.com/cognitiveservices/v1");
-        } catch (ConnectionException $e) {
-            Cache::put('tts:azure-down', true, 60);   // sin red o sin respuesta: un minuto sin preguntar
-            throw $e;
+        } catch (ConnectionException) {
+            $azure->trip(0);   // no network or no answer
+
+            return $this->localOrGiveUp($text, $lang, $slow, $provider);
         }
 
         if (! $response->successful() || $response->body() === '') {
-            if ($response->serverError()) {
-                Cache::put('tts:azure-down', true, 60);
+            if (AzureSpeech::isOutage($response->status())) {
+                $azure->trip($response->status());
+
+                return $this->localOrGiveUp($text, $lang, $slow, $provider);
             }
             throw new RuntimeException('Azure TTS respondió '.$response->status());
         }
+        $azure->recovered();
 
         Storage::disk('local')->put($path, $response->body());
         AiUsage::tts($text);   // solo cuando Azure genera audio nuevo (lo cacheado y Kokoro no cuestan)
 
         return $path;
+    }
+
+    /** Azure can not be used: the local voice if it is on, otherwise give up (the app uses the phone's voice). */
+    private function localOrGiveUp(string $text, string $lang, bool $slow, ?string $provider): string
+    {
+        if ($provider !== 'azure' && $this->localUp()) {
+            try {
+                return $this->local($text, $lang, $slow);
+            } catch (\Throwable) {
+                Cache::put('tts:local-up', false, 60);
+            }
+        }
+
+        throw new AzureSpeechUnavailable('Voz natural no disponible ahora.');
     }
 
     /** Voz local Kokoro (tts-local/server.py en este Mac). */
