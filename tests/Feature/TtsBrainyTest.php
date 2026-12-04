@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Brainy's local voice server (brainy-tts) is used first: zero spend, no Azure needed. */
+/** Brainy's local voice server (brainy-tts): the free backup when Azure (first, F0 free tier) can not answer. */
 class TtsBrainyTest extends TestCase
 {
     use RefreshDatabase;
@@ -44,8 +44,33 @@ class TtsBrainyTest extends TestCase
         ]);
     }
 
-    public function test_brainy_voice_is_used_first_and_azure_is_not_called(): void
+    /** Azure can not be used (no key): Brainy speaks. */
+    private function withoutAzure(): void
     {
+        config(['vocab.azure_speech.key' => null]);
+    }
+
+    public function test_azure_is_used_first_and_brainy_is_not_called(): void
+    {
+        $this->brainyOn();
+        $res = $this->get('/api/tts?text=Hello+there&lang=en')->assertOk();
+        $this->assertSame('AZUREMP3', file_get_contents($res->baseResponse->getFile()->getPathname()));
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'tts.speech.microsoft.com'));
+        Http::assertNotSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/synthesize'));
+    }
+
+    public function test_azure_first_can_be_turned_off_to_go_back_to_local_voices(): void
+    {
+        config(['vocab.tts.azure_first' => false]);
+        $this->brainyOn();
+        $this->get('/api/tts?text=Hello+there&lang=en')->assertOk();
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/synthesize'));
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'microsoft.com'));
+    }
+
+    public function test_brainy_voice_is_used_when_azure_can_not(): void
+    {
+        $this->withoutAzure();
         $this->brainyOn();
         $res = $this->get('/api/tts?text=Hello+there&lang=en')->assertOk();
         $this->assertSame('audio/mpeg', $res->headers->get('Content-Type'));
@@ -58,6 +83,7 @@ class TtsBrainyTest extends TestCase
 
     public function test_the_voice_comes_from_config_and_never_a_cloned_one_by_default(): void
     {
+        $this->withoutAzure();
         config(['vocab.tts.brainy_voice_en' => 'en_female']);
         $this->brainyOn();
         $this->get('/api/tts?text=Hi&lang=en&slow=1')->assertOk();
@@ -67,6 +93,7 @@ class TtsBrainyTest extends TestCase
 
     public function test_the_same_phrase_is_generated_once(): void
     {
+        $this->withoutAzure();
         $this->brainyOn();
         $this->get('/api/tts?text=Good+morning&lang=en')->assertOk();
         $this->get('/api/tts?text=Good+morning&lang=en')->assertOk();
@@ -85,6 +112,7 @@ class TtsBrainyTest extends TestCase
 
     public function test_changing_the_voice_never_serves_the_old_audio(): void
     {
+        $this->withoutAzure();
         $this->brainyOn();
         config(['vocab.tts.brainy_voice_en' => 'en_female']);
         $this->get('/api/tts?text=sit&lang=en')->assertOk();
@@ -95,11 +123,20 @@ class TtsBrainyTest extends TestCase
         $this->assertCount(2, array_filter(Storage::disk('local')->files('tts'), fn ($f) => str_ends_with($f, '.mp3')));
     }
 
-    public function test_when_brainy_fails_azure_answers(): void
+    public function test_when_azure_is_down_and_brainy_fails_the_phone_voice_is_used(): void
     {
+        $this->withoutAzure();
         $this->brainyOn(500);
+        $this->getJson('/api/tts?text=Hello&lang=en')->assertStatus(503)->assertJsonPath('fallback', 'device');
+    }
+
+    public function test_a_custom_local_voice_like_kokoro_inside_brainy_can_be_chosen(): void
+    {
+        config(['vocab.tts.brainy_voice_en' => 'en_kokoro_m']);
+        $this->withoutAzure();
+        $this->brainyOn();
         $this->get('/api/tts?text=Hello&lang=en')->assertOk();
-        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'tts.speech.microsoft.com'));
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/synthesize') && $r['voice'] === 'en_kokoro_m');
     }
 
     public function test_when_brainy_is_off_and_azure_rejects_the_key_the_phone_voice_is_used(): void
@@ -131,6 +168,7 @@ class TtsBrainyTest extends TestCase
 
     public function test_spanish_uses_brainys_spanish_voice(): void
     {
+        $this->withoutAzure();
         $this->brainyOn();
         $this->get('/api/tts?text=Hola&lang=es')->assertOk();
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/synthesize') && $r['voice'] === 'fast' && $r['lang'] === 'es');

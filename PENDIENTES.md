@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-03 (noche)_
+_Última actualización: 2026-12-03 (noche, Azure primero)_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
@@ -11,7 +11,7 @@ _Última actualización: 2026-12-03 (noche)_
 - Tests: servidor 280 ✓ (19/11), app 189 ✓ (+2 saltados), `flutter analyze` limpio (19/11). Último parche de Shorebird: **26** (19/11).
 - Repasos con **FSRS** desde el 15/11 (`VOCAB_SRS=classic` en .env vuelve al sistema de saltos fijos).
 - iPhone: web en pantalla de inicio y, desde el 15/11, **app nativa instalada con Xcode** en el iPhone Air (R3Y), firma del equipo PTJG6N43MX válida hasta 15/11/2027. Reinstalar: `flutter build ios --release` y `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`. Sin notificaciones push de Apple (los avisos son locales). Se instala por wifi (el iPhone está emparejado en red local); no caduca a los 7 días: firma de pago hasta 15/11/2027.
-- Voz: **voz natural = Brainy (Piper `en_male`, local en la PC, gratis) desde el 03/12**; Whisper local para el habla libre; Azure solo para la nota de pronunciación (hoy con la clave rechazada).
+- Voz (03/12, noche): **Azure otra vez primero** (recurso `w2w-speech` en el plan **F0 gratis**, suscripción Pay-As-You-Go, alerta de gasto de **$1**). Orden de voces: audio ya guardado (de cualquier voz) → Azure → Brainy (`en_male`, local) → Kokoro (si hay `KOKORO_URL`) → voz del teléfono. Oír: Azure (frases cortas) → Whisper local. Nota de pronunciación: solo Azure.
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
 ## Próximo paso: pronunciación local (propuesta, sin hacer)
@@ -27,6 +27,19 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
   (Azure tiene modelos entrenados con notas humanas). Probar con 20–30 grabaciones reales y comparar con las notas de Azure guardadas.
 
 ## Funciones hechas (recientes)
+- (03/12, noche) **Azure primero otra vez (F0 gratis)**. Azure Speech volvió (suscripción Pay-As-You-Go, recurso `w2w-speech` en
+  plan **F0 gratis**, alerta de gasto de **$1**). Orden de voces en `TtsService`:
+  1) **audio ya guardado de cualquier voz** (Azure, Brainy o Kokoro): no se vuelve a pedir a Azure → no gasta cuota;
+  2) **Azure** (si hay clave y el cortacircuitos está cerrado); 3) **Brainy** (`W2W_TTS_VOICE`, `en_male`; se puede poner
+  `en_kokoro_m`, ya instalada en brainy-tts); 4) **Kokoro** (`KOKORO_URL`); 5) 503 `{fallback:"device"}` (voz del teléfono).
+  **Cuota F0**: 429 (demasiadas peticiones) → pausa de 1 min; 403 con «quota» (cuota gratis agotada) → pausa **hasta la próxima
+  hora en punto** (mínimo 5 min); en los dos casos pasa a la voz local al momento y se anota **una sola vez** (aviso, no error).
+  Un 403 sin «quota» sigue siendo «clave rechazada» (error, 10 min). `speech:status` dice «cuota gratis agotada» si pasa.
+  Oír (STT) y la nota de pronunciación usan el mismo cortacircuitos (tests nuevos de 429/403).
+  **Volver a la voz local primero**: poner `TTS_AZURE_FIRST=false` en el `.env` de `~/apps/word-to-word` (Azure queda de reserva);
+  sin Azure del todo: vaciar `AZURE_SPEECH_KEY` (también apaga la nota de pronunciación).
+  Ojo: las frases que ya se guardaron con Brainy hoy siguen sonando con Brainy (para rehacerlas con Azure:
+  `tts:purge --provider=brainy --voice=en_male`).
 - (03/12, noche) **Voz inglesa por defecto = `en_male`** (Piper john). La voz `en_female` (kristin) decía mal palabras sueltas
   (Whisper: sit → «Setsen», bring → «With the»). Prueba con 44 palabras sueltas (Whisper): en_female 26/44 → 37/44 y en_male
   30/42 → 33/42 con el arreglo nuevo de brainy-tts (punto final + 0,25 s de silencio en textos ingleses de 1–2 palabras).

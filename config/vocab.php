@@ -127,19 +127,21 @@ return [
     // No direct Anthropic key any more (3-dec-2026): all AI goes through the panel gateway above,
     // which has the daily cap. ANTHROPIC_API_KEY / ANTHROPIC_MODEL in .env are unused.
 
-    // Voces naturales: Brainy (local, primero), Kokoro (si está), Azure (usa la clave de Azure Speech, si funciona).
+    // Voces naturales (3-dec-2026): lo ya guardado → Azure (F0 gratis, si funciona) → Brainy (local) → Kokoro → voz del teléfono.
     'tts' => [
         'enabled' => env('TTS_ENABLED', true),
+        // TTS_AZURE_FIRST=false: back to local voices first (Brainy → Kokoro) and Azure only as a backup.
+        'azure_first' => env('TTS_AZURE_FIRST', true),
         'voice_en' => env('TTS_VOICE_EN', 'en-US-AvaMultilingualNeural'),
         'voice_es' => env('TTS_VOICE_ES', 'es-MX-DaliaNeural'),
-        // Brainy's voice server on this PC (brainy-tts, Piper, free): used FIRST. Empty BRAINY_TTS_URL turns it off.
-        // Voices: en_male / en_female (English), fast (Spanish). Cloned voices are never used here.
+        // Brainy's voice server on this PC (brainy-tts, free): used when Azure can not. Empty BRAINY_TTS_URL turns it off.
+        // Voices: en_male / en_female (Piper), en_kokoro_m (Kokoro inside brainy-tts), fast (Spanish). Never cloned voices.
         // en_male by default (3-dec-2026): Piper en_female garbles single words (sit → «Setsen», checked with Whisper).
         'brainy_url' => env('BRAINY_TTS_URL', 'http://127.0.0.1:8190'),
         'brainy_voice_en' => env('W2W_TTS_VOICE', 'en_male'),
         'brainy_voice_es' => env('W2W_TTS_VOICE_ES', 'fast'),
         // Voz local Kokoro (tts-local/), opcional: solo si pones KOKORO_URL=http://127.0.0.1:8880 en el .env.
-        // Se usa primero si está encendida; si no, Azure.
+        // Se usa después de Brainy.
         'local_url' => env('KOKORO_URL'),
     ],
 

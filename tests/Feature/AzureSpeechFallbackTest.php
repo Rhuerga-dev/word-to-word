@@ -169,4 +169,133 @@ class AzureSpeechFallbackTest extends TestCase
         $this->assertTrue($azure->available());
         $this->artisan('speech:status')->expectsOutput('Azure Speech: OK')->assertSuccessful();
     }
+
+    // --- Free tier (F0) limits: 429 = too many requests (short pause), 403 «quota» = free quota used up (until the next hour). ---
+
+    private const QUOTA_BODY = '{"error":{"code":"403","message":"Out of call volume quota for TextToSpeech F0 pricing tier. Please retry after the quota is replenished."}}';
+
+    /** Azure answers $status (with $body) to everything; Brainy's voice and Whisper work. */
+    private function azureAnswers(int $status, string $body = ''): void
+    {
+        config(['vocab.tts.brainy_url' => 'http://127.0.0.1:8190']);
+        Http::fake(function (HttpRequest $r) use ($status, $body) {
+            if (str_contains($r->url(), '127.0.0.1:8190/health')) {
+                return Http::response(['ok' => true]);
+            }
+            if (str_contains($r->url(), '127.0.0.1:8190/synthesize')) {
+                return Http::response('BRAINYMP3', 200, ['Content-Type' => 'audio/mpeg']);
+            }
+            if (str_contains($r->url(), '127.0.0.1:8178')) {
+                return Http::response(['text' => ' Hello there.', 'segments' => [['text' => ' Hello there.', 'no_speech_prob' => 0, 'avg_logprob' => -0.1, 'words' => []]]]);
+            }
+            $this->azureCalls++;
+
+            return Http::response($body, $status);
+        });
+    }
+
+    public function test_voice_quota_used_up_falls_back_to_brainy_until_the_next_hour_and_logs_once(): void
+    {
+        $this->travelTo(now()->setTime(10, 20));
+        Log::spy();
+        $this->azureAnswers(403, self::QUOTA_BODY);
+
+        foreach (['One', 'Two', 'Three'] as $t) {
+            $res = $this->get('/api/tts?lang=en&text='.$t)->assertOk();
+            $this->assertSame('BRAINYMP3', file_get_contents($res->baseResponse->getFile()->getPathname()));
+        }
+        $this->assertSame(1, $this->azureCalls);   // only the first phrase asked Azure
+        Log::shouldHaveReceived('warning')->once()->with('Azure Speech: cuota gratis agotada (403), se usa la voz local');
+        Log::shouldNotHaveReceived('error');        // not a rejected key
+        $this->artisan('speech:status')->expectsOutput('Azure Speech: cuota gratis agotada (403), se usa la voz local')->assertFailed();
+
+        $this->travelTo(now()->setTime(10, 59));
+        $this->get('/api/tts?lang=en&text=Four')->assertOk();
+        $this->assertSame(1, $this->azureCalls);   // still paused
+
+        $this->travelTo(now()->setTime(11, 0, 1));
+        $this->get('/api/tts?lang=en&text=Five')->assertOk();
+        $this->assertSame(2, $this->azureCalls);   // a new hour: Azure is tried again
+    }
+
+    public function test_voice_rate_limit_429_pauses_only_a_minute(): void
+    {
+        $this->azureAnswers(429);
+        $this->get('/api/tts?lang=en&text=One')->assertOk();
+        $this->get('/api/tts?lang=en&text=Two')->assertOk();
+        $this->assertSame(1, $this->azureCalls);
+        $this->travel(61)->seconds();
+        $this->get('/api/tts?lang=en&text=Three')->assertOk();
+        $this->assertSame(2, $this->azureCalls);
+    }
+
+    public function test_a_403_without_quota_is_still_a_rejected_key(): void
+    {
+        Log::spy();
+        app(AzureSpeech::class)->trip(403, '{"error":{"message":"Access denied due to invalid subscription key."}}');
+        Log::shouldHaveReceived('error')->once()->with('Azure Speech: clave rechazada (403)');
+        $this->travel(AzureSpeech::AUTH_PAUSE_SECS - 1)->seconds();
+        $this->assertFalse(app(AzureSpeech::class)->available());
+    }
+
+    public function test_a_phrase_already_saved_by_brainy_never_asks_azure(): void
+    {
+        $this->azureAnswers(200, 'AZUREMP3');
+        config(['vocab.tts.azure_first' => false]);
+        $this->get('/api/tts?lang=en&text=Saved')->assertOk();   // made by Brainy
+        config(['vocab.tts.azure_first' => true]);
+        $res = $this->get('/api/tts?lang=en&text=Saved')->assertOk();
+        $this->assertSame('BRAINYMP3', file_get_contents($res->baseResponse->getFile()->getPathname()));
+        $this->assertSame(0, $this->azureCalls);
+        $this->get('/api/tts?lang=en&text=New+one')->assertOk();   // a new phrase: Azure
+        $this->assertSame(1, $this->azureCalls);
+    }
+
+    public function test_speech_to_text_quota_used_up_falls_back_to_whisper(): void
+    {
+        $this->sttFallsBackToWhisper(403, self::QUOTA_BODY);
+    }
+
+    public function test_speech_to_text_rate_limit_falls_back_to_whisper(): void
+    {
+        $this->sttFallsBackToWhisper(429);
+    }
+
+    private function sttFallsBackToWhisper(int $status, string $body = ''): void
+    {
+        $this->azureAnswers($status, $body);
+        $this->post('/api/speech/transcribe', ['audio' => $this->wav()], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('text', 'Hello there.');
+        $this->post('/api/speech/transcribe', ['audio' => $this->wav()], ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame(1, $this->azureCalls);
+    }
+
+    public function test_speech_to_text_uses_azure_first_when_it_works(): void
+    {
+        $this->azureAnswers(200, json_encode(['RecognitionStatus' => 'Success', 'DisplayText' => 'Hi from Azure.']));
+        $this->post('/api/speech/transcribe', ['audio' => $this->wav()], ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame(1, $this->azureCalls);
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), '127.0.0.1:8178'));
+    }
+
+    public function test_pronunciation_quota_used_up_gives_the_friendly_message(): void
+    {
+        $this->pronunciationIsFriendly(403, self::QUOTA_BODY);
+    }
+
+    public function test_pronunciation_rate_limit_gives_the_friendly_message(): void
+    {
+        $this->pronunciationIsFriendly(429);
+    }
+
+    private function pronunciationIsFriendly(int $status, string $body = ''): void
+    {
+        $msg = 'La evaluación de pronunciación no está disponible ahora mismo. Puedes seguir con el ejercicio.';
+        $this->azureAnswers($status, $body);
+        $this->post('/api/pronunciation/assess', ['text' => 'Think three.', 'audio' => $this->wav()], ['Accept' => 'application/json'])
+            ->assertStatus(503)->assertJsonPath('message', $msg);
+        $this->post('/api/pronunciation/assess', ['text' => 'Think three.', 'audio' => $this->wav()], ['Accept' => 'application/json'])
+            ->assertStatus(503);
+        $this->assertSame(1, $this->azureCalls);
+    }
 }

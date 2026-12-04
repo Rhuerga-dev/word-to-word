@@ -2,12 +2,13 @@
 
 namespace App\Services;
 
+use App\Support\CurrentCourse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Throwable;
 use RuntimeException;
+use Throwable;
 
 /**
  * Evaluación de pronunciación con Azure AI Speech (Pronunciation Assessment).
@@ -49,7 +50,7 @@ class PronunciationService
         }
         if ($response->failed()) {
             if (AzureSpeech::isOutage($response->status())) {
-                $azure->trip($response->status());
+                $azure->trip($response->status(), $response->body());
                 throw new AzureSpeechUnavailable('Error de Azure Speech: '.$response->status());
             }
             throw new RuntimeException('Error de Azure Speech: '.$response->status());
@@ -134,7 +135,7 @@ class PronunciationService
     /** El idioma que se evalúa y se transcribe: el que se aprende en el curso del alumno (antes, siempre en-US). */
     private function locale(): string
     {
-        return app(\App\Support\CurrentCourse::class)->speechLocale();
+        return app(CurrentCourse::class)->speechLocale();
     }
 
     /**

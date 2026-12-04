@@ -3,14 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\AzureSpeech;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Voz local Kokoro: se usa si está encendida; si no, Azure. Se puede forzar una u otra para comparar. */
+/** Voz local Kokoro: Azure first; Kokoro when Azure can not. Each one can be forced to compare. */
 class TtsLocalTest extends TestCase
 {
     use RefreshDatabase;
@@ -28,12 +30,21 @@ class TtsLocalTest extends TestCase
         return $this->get('/api/tts?'.http_build_query($q + ['text' => 'Hello there', 'lang' => 'en']));
     }
 
-    public function test_the_local_voice_is_used_when_it_is_on(): void
+    public function test_the_local_voice_is_used_when_azure_can_not(): void
     {
+        config(['vocab.azure_speech.key' => null]);
         Http::fake(['127.0.0.1:8880/health' => Http::response(['ok' => true]), '127.0.0.1:8880/tts' => Http::response('LOCALMP3'), '*' => Http::response('AZUREMP3')]);
         $this->tts()->assertOk();
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/tts') && $r['text'] === 'Hello there' && $r['lang'] === 'en');
         Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'microsoft.com'));
+    }
+
+    public function test_azure_answers_first_even_if_the_local_voice_is_on(): void
+    {
+        Http::fake(['127.0.0.1:8880/health' => Http::response(['ok' => true]), '127.0.0.1:8880/tts' => Http::response('LOCALMP3'), '*' => Http::response('AZUREMP3')]);
+        $this->tts()->assertOk();
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'tts.speech.microsoft.com'));
+        Http::assertNotSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/tts'));
     }
 
     public function test_when_the_local_voice_is_off_azure_answers(): void
@@ -62,10 +73,10 @@ class TtsLocalTest extends TestCase
         $azureCalls = 0;
         Http::fake(function (HttpRequest $r) use (&$azureCalls) {
             if (str_contains($r->url(), '127.0.0.1:8880')) {
-                throw new \Illuminate\Http\Client\ConnectionException('local apagado');
+                throw new ConnectionException('local apagado');
             }
             $azureCalls++;
-            throw new \Illuminate\Http\Client\ConnectionException('Resolving timed out');
+            throw new ConnectionException('Resolving timed out');
         });
 
         $this->tts()->assertStatus(503);
@@ -81,6 +92,6 @@ class TtsLocalTest extends TestCase
     {
         Http::fake(['127.0.0.1:8880/*' => Http::response('', 500), '*' => Http::response('', 503)]);
         $this->tts()->assertStatus(503);
-        $this->assertFalse(app(\App\Services\AzureSpeech::class)->available());
+        $this->assertFalse(app(AzureSpeech::class)->available());
     }
 }
