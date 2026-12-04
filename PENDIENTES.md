@@ -11,10 +11,31 @@ _Última actualización: 2026-12-03_
 - Tests: servidor 280 ✓ (19/11), app 189 ✓ (+2 saltados), `flutter analyze` limpio (19/11). Último parche de Shorebird: **26** (19/11).
 - Repasos con **FSRS** desde el 15/11 (`VOCAB_SRS=classic` en .env vuelve al sistema de saltos fijos).
 - iPhone: web en pantalla de inicio y, desde el 15/11, **app nativa instalada con Xcode** en el iPhone Air (R3Y), firma del equipo PTJG6N43MX válida hasta 15/11/2027. Reinstalar: `flutter build ios --release` y `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`. Sin notificaciones push de Apple (los avisos son locales). Se instala por wifi (el iPhone está emparejado en red local); no caduca a los 7 días: firma de pago hasta 15/11/2027.
-- Voz: Whisper local en el Mac para el habla libre; Azure para la nota de pronunciación.
+- Voz: **voz natural = Brainy (Piper, local en la PC, gratis) desde el 03/12**; Whisper local para el habla libre; Azure solo para la nota de pronunciación (hoy con la clave rechazada).
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
+## Próximo paso: pronunciación local (propuesta, sin hacer)
+Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponible»). Plan para hacerla local y gratis en la PC:
+- **Modelo**: wav2vec2 de fonemas (CTC). Candidatos: `facebook/wav2vec2-lv-60-espeak-cv-ft` (fonemas IPA de eSpeak, Apache-2.0,
+  ~1,2 GB, el mismo juego de fonemas que ya usa Piper) o `facebook/wav2vec2-xlsr-53-espeak-cv-ft` (Apache-2.0, multilingüe).
+  Alternativa ligera: Whisper (ya está) + alineado forzado con eSpeak para palabras, menos fino.
+- **Cómo**: la frase esperada → fonemas con eSpeak/phonemizer; el audio → fonemas reconocidos; alinear (distancia de edición) →
+  nota 0–100 por palabra y por fonema (GOP), con las mismas claves de respuesta que Azure (`AccuracyScore`, palabras con error).
+- **CPU**: ~0,3–0,6 s por frase de 3–5 s en esta CPU (modelo de 300 M parámetros; estimado, hay que medir), ~1,5 GB de RAM.
+  Se puede poner dentro de `brainy-tts` o como servicio aparte en 127.0.0.1.
+- **Calidad esperada**: buena para decir «esta palabra/fonema está mal» y para dar nota; peor que Azure en fluidez/prosodia
+  (Azure tiene modelos entrenados con notas humanas). Probar con 20–30 grabaciones reales y comparar con las notas de Azure guardadas.
+
 ## Funciones hechas (recientes)
+- (03/12) **Voz inglesa local, gasto cero** (opción B de Reynaldo: sin Azure; «una sola Brainy»). `TtsService` pide primero al
+  servidor de voz de Brainy (`brainy-tts`, 127.0.0.1:8190): voz `en_female` (Piper en_US-kristin-medium) para inglés y `fast`
+  (la de Brainy, es-MX) para español; en mp3. Orden: Brainy → Kokoro (si hay `KOKORO_URL`) → Azure (si la clave funciona;
+  cortacircuitos igual) → 503 `{fallback:"device"}`. Velocidad como Azure: idioma que se aprende 0,95 (lento 0,7), el del alumno
+  1,0 (lento 0,8). Caché igual (`storage/app/tts`, `tts:prune`). `.env` (opcional, ya tiene valores por defecto):
+  `BRAINY_TTS_URL` (vacío = apagado), `W2W_TTS_VOICE` (`en_female`/`en_male`), `W2W_TTS_VOICE_ES`. Nunca se usa una voz clonada.
+  Ajustes → comparar voces: «kokoro» ahora significa «voz local» (Brainy o Kokoro); acepta también `provider=brainy`.
+  Test `TtsBrainyTest` (+8; servidor 357 ✓). El texto de error de esa prueba en la web aún habla de «tts-local» del Mac (cosmético).
+  **Sigue dependiendo de Azure: la nota de pronunciación** (ver «Próximo paso: pronunciación local»).
 - (03/12) **Azure Speech rechaza la clave (401) desde las 11:57**: antes cada frase daba 502. Ahora (`AzureSpeech`, «cortacircuitos»):
   tras un 401/403 no se llama a Azure en 10 min (5xx/429/sin respuesta: 1 min) y se anota **una** línea cada 10 min
   («Azure Speech: clave rechazada (401)», nivel error para que salga en el panel). **Voz**: frases ya guardadas siguen sonando;

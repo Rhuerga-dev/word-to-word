@@ -18,7 +18,7 @@ class TtsController extends Controller
             'text' => ['required', 'string', 'max:400'],
             'lang' => ['required', 'in:en,es'],
             'slow' => ['nullable', 'boolean'],
-            'provider' => ['nullable', 'in:azure,kokoro'],   // para comparar voces en Ajustes
+            'provider' => ['nullable', 'in:azure,kokoro,brainy'],   // para comparar voces en Ajustes ("kokoro" = voz local)
         ]);
         abort_unless($tts->enabled(), 503, 'Voces naturales no configuradas.');
 

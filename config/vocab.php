@@ -127,11 +127,16 @@ return [
     // No direct Anthropic key any more (3-dec-2026): all AI goes through the panel gateway above,
     // which has the daily cap. ANTHROPIC_API_KEY / ANTHROPIC_MODEL in .env are unused.
 
-    // Voces naturales de Azure (usan la misma clave de Azure Speech).
+    // Voces naturales: Brainy (local, primero), Kokoro (si está), Azure (usa la clave de Azure Speech, si funciona).
     'tts' => [
         'enabled' => env('TTS_ENABLED', true),
         'voice_en' => env('TTS_VOICE_EN', 'en-US-AvaMultilingualNeural'),
         'voice_es' => env('TTS_VOICE_ES', 'es-MX-DaliaNeural'),
+        // Brainy's voice server on this PC (brainy-tts, Piper, free): used FIRST. Empty BRAINY_TTS_URL turns it off.
+        // Voices: en_female / en_male (English), fast (Spanish). Cloned voices are never used here.
+        'brainy_url' => env('BRAINY_TTS_URL', 'http://127.0.0.1:8190'),
+        'brainy_voice_en' => env('W2W_TTS_VOICE', 'en_female'),
+        'brainy_voice_es' => env('W2W_TTS_VOICE_ES', 'fast'),
         // Voz local Kokoro (tts-local/), opcional: solo si pones KOKORO_URL=http://127.0.0.1:8880 en el .env.
         // Se usa primero si está encendida; si no, Azure.
         'local_url' => env('KOKORO_URL'),
