@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-03_
+_Última actualización: 2026-12-03 (noche)_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
@@ -11,7 +11,7 @@ _Última actualización: 2026-12-03_
 - Tests: servidor 280 ✓ (19/11), app 189 ✓ (+2 saltados), `flutter analyze` limpio (19/11). Último parche de Shorebird: **26** (19/11).
 - Repasos con **FSRS** desde el 15/11 (`VOCAB_SRS=classic` en .env vuelve al sistema de saltos fijos).
 - iPhone: web en pantalla de inicio y, desde el 15/11, **app nativa instalada con Xcode** en el iPhone Air (R3Y), firma del equipo PTJG6N43MX válida hasta 15/11/2027. Reinstalar: `flutter build ios --release` y `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`. Sin notificaciones push de Apple (los avisos son locales). Se instala por wifi (el iPhone está emparejado en red local); no caduca a los 7 días: firma de pago hasta 15/11/2027.
-- Voz: **voz natural = Brainy (Piper, local en la PC, gratis) desde el 03/12**; Whisper local para el habla libre; Azure solo para la nota de pronunciación (hoy con la clave rechazada).
+- Voz: **voz natural = Brainy (Piper `en_male`, local en la PC, gratis) desde el 03/12**; Whisper local para el habla libre; Azure solo para la nota de pronunciación (hoy con la clave rechazada).
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
 ## Próximo paso: pronunciación local (propuesta, sin hacer)
@@ -27,6 +27,17 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
   (Azure tiene modelos entrenados con notas humanas). Probar con 20–30 grabaciones reales y comparar con las notas de Azure guardadas.
 
 ## Funciones hechas (recientes)
+- (03/12, noche) **Voz inglesa por defecto = `en_male`** (Piper john). La voz `en_female` (kristin) decía mal palabras sueltas
+  (Whisper: sit → «Setsen», bring → «With the»). Prueba con 44 palabras sueltas (Whisper): en_female 26/44 → 37/44 y en_male
+  30/42 → 33/42 con el arreglo nuevo de brainy-tts (punto final + 0,25 s de silencio en textos ingleses de 1–2 palabras).
+  **Caché**: cada audio nuevo lleva al lado `<hash>.json` (proveedor, voz, idioma, velocidad, fecha; nunca el texto); las claves
+  llevan proveedor + voz, así cambiar de voz nunca sirve un audio viejo. `tts:prune` borra también el .json.
+  **Nuevo comando** `php artisan tts:purge --provider=brainy --voice=en_female [--since="2026-12-03T19:35-05:00"] [--dry-run]`:
+  borra solo los audios de esa voz (los antiguos sin .json se identifican rehaciendo su nombre exacto con las palabras de W2W;
+  Azure nunca se toca). Ejecutado en producción: **19 audios de en_female borrados** (115 KB), 1.008 se quedan (1.007 de Azure
+  + 1 frase de Brainy que no se pudo probar de qué voz era; las frases sí suenan bien). Tests 362 ✓. Commit `6a763da`.
+  Ojo: la app/web guarda el audio 30 días (`Cache-Control`), así que quien ya oyó una palabra con en_female (solo pruebas del
+  03/12, 19:37–19:47) puede seguir oyéndola en ese aparato hasta borrar la caché.
 - (03/12) **Voz inglesa local, gasto cero** (opción B de Reynaldo: sin Azure; «una sola Brainy»). `TtsService` pide primero al
   servidor de voz de Brainy (`brainy-tts`, 127.0.0.1:8190): voz `en_female` (Piper en_US-kristin-medium) para inglés y `fast`
   (la de Brainy, es-MX) para español; en mp3. Orden: Brainy → Kokoro (si hay `KOKORO_URL`) → Azure (si la clave funciona;
@@ -265,6 +276,8 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
 - Recursos de la tienda: icono 512, gráfico 1024×500 y 4 capturas en `mobile/store/`.
 
 ## Pendiente (Reynaldo)
+- (03/12) Escuchar las muestras de voz (Piper en_male, Kokoro mujer y hombre: carpeta `voices2` que te pasó Claude) y decidir si
+  W2W pasa a Kokoro (`W2W_TTS_VOICE=en_kokoro_f` o `en_kokoro_m` en `.env`; hoy no es la de por defecto).
 - [ ] **Subir la 1.0.15 (17) a Play → Prueba interna** (borde a borde, 03/12). Ya compilada con Shorebird (release 1.0.15+17,
   Flutter 3.47.9, commit `9dabf56`); el bundle está en el Escritorio del iMac: `~/Desktop/W2W-1.0.15.aab` (60 MB, firmado con la
   clave de subida). Falta: subirla, comprobar que el aviso de Play desaparece y probarla en un teléfono real con Android 15/16 y en
@@ -333,6 +346,7 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
 - [ ] Completar la ficha de Play con el icono, el gráfico, las capturas y las descripciones (corta y completa).
 
 ## Pendiente (código)
+- (03/12) Si se elige Kokoro: ponerlo de voz por defecto (`config/vocab.php`) y purgar la voz vieja con `tts:purge`.
 - **Describir foto** (`describePicture`): la pasarela del panel solo acepta texto, así que hoy responde «La IA no respondió».
   Hace falta un camino con visión (por Brainy o el panel) o quitar el modo «picture» de las sesiones.
 - [ ] **Idea de Reynaldo (19/11): W2W como núcleo con cursos** — una sola app y al registrarse se elige qué idioma aprender; el
@@ -433,6 +447,7 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
 - [ ] **Idea a futuro: W2W en el carro (CarPlay / Android Auto).** Decidido (19/11): ahora NO; es código nativo en los dos sistemas (versión nueva, no parche), solo admiten ciertas categorías (W2W entraría como «audio»; «educación» no existe), la pantalla es de ellos (sin Brainy ni ejercicios) y el micrófono para evaluar el habla es dudoso. Con ~5 alumnos no compensa. Pasos, en orden: (1) Reynaldo prueba el **modo manos libres por Bluetooth en un carro real** (¿sale por las bocinas?, ¿el micrófono del carro entiende?) — sin código; usar la página `/prueba-micro` (una prueba con el teléfono solo y otra con el carro, y pasarle a Claude lo de «Copiar resultados»); (2) controles en pantalla de bloqueo y volante (pausa/siguiente): cambio nativo pequeño y base de lo siguiente; (3) CarPlay y Android Auto de verdad cuando haya más alumnos y alguno lo pida. En el carro, solo escuchar y repetir (nada que obligue a mirar o tocar). **Por verificar antes de decidir:** si Apple abrió CarPlay a apps de conversación por voz (encajaría mejor que «audio»).
 
 ## Decisiones
+- (03/12) Voz inglesa de W2W: `en_male` (Piper john) en vez de `en_female`; Kokoro instalado en brainy-tts pero aún no por defecto.
 - (20/11) Web = app: Brainy completo también en la web. Los avisos de Brainy en la web los manda el servidor (la web no puede programar
   avisos locales); se guardan en `pets` (migración aditiva aprobada por Reynaldo).
 - (19/11) **Actualizar el iPhone fuera de casa**: la app compilada en el iMac ya va firmada para el iPhone, así que se instala desde

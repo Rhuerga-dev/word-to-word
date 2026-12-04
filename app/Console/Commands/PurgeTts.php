@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Deletes from the voice cache (storage/app/private/tts) ONLY the audios made by one provider + voice,
- * e.g. `tts:purge --provider=brainy --voice=en_female --since="2026-12-03 19:35" --dry-run`.
+ * e.g. `tts:purge --provider=brainy --voice=en_female --since="2026-12-03T19:35-05:00" --dry-run`.
  *
  * How it knows who made an audio:
  *  - New audios have a <hash>.json next to them (provider, voice, created_at).
@@ -24,7 +24,7 @@ class PurgeTts extends Command
     protected $signature = 'tts:purge
         {--provider= : brainy, azure or kokoro (required)}
         {--voice= : voice name, e.g. en_female (required)}
-        {--since= : only audios from this moment on (app time zone), e.g. "2026-12-03 19:35"}
+        {--since= : only audios from this moment on; app time zone (UTC) unless it has an offset, e.g. "2026-12-03T19:35-05:00"}
         {--texts= : optional file with extra texts to try for old audios (one per line)}
         {--dry-run : only count, delete nothing}';
 
