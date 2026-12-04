@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\CurrentCourse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -15,6 +16,9 @@ use RuntimeException;
  *   3. Azure (only if the key works; AzureSpeech is the circuit breaker).
  *   4. Nothing works → AzureSpeechUnavailable → the controller answers 503 {fallback: "device"}.
  * Every audio is kept in storage/app/tts (mp3): the same phrase is never generated twice.
+ * Cache keys always contain the provider and the voice (Azure's voice names are Azure-only, e.g. en-US-AvaMultilingualNeural),
+ * so changing the voice never serves an old audio. Next to each new mp3 a small <hash>.json says who made it
+ * (provider, voice, lang, speed, created_at): `tts:purge` uses it to delete one voice's audios only.
  */
 class TtsService
 {
@@ -112,13 +116,12 @@ class TtsService
         $voice = $this->voices()[$lang];
         // El idioma que se aprende (el del curso) se lee algo más despacio: -5%, y -30% en lento.
         // El idioma del alumno va normal, y -20% en lento con pausas en comas y puntos (para las escenas AID).
-        $learning = $lang === app(\App\Support\CurrentCourse::class)->course()->learn;
+        $learning = $lang === app(CurrentCourse::class)->course()->learn;
         $rate = $slow ? ($learning ? '-30%' : '-20%') : ($learning ? '-5%' : '0%');
+        // Old key without the «azure|» prefix on purpose: those audios can not be made again while Azure is down.
         $path = 'tts/'.hash('sha256', $voice.'|'.$rate.'|'.$text).'.mp3';
 
-        if (Storage::disk('local')->exists($path)) {
-            @touch(Storage::disk('local')->path($path));   // usado hoy: tts:prune no lo borra por viejo
-
+        if ($this->cached($path)) {
             return $path;
         }
 
@@ -156,7 +159,7 @@ class TtsService
         }
         $azure->recovered();
 
-        Storage::disk('local')->put($path, $response->body());
+        $this->keep($path, $response->body(), ['provider' => 'azure', 'voice' => $voice, 'lang' => $lang, 'speed' => $rate]);
         AiUsage::tts($text);   // solo cuando Azure genera audio nuevo (lo cacheado y Kokoro no cuestan)
 
         return $path;
@@ -184,12 +187,10 @@ class TtsService
     private function brainy(string $text, string $lang, bool $slow): string
     {
         $voice = (string) config($lang === 'es' ? 'vocab.tts.brainy_voice_es' : 'vocab.tts.brainy_voice_en');
-        $learning = $lang === app(\App\Support\CurrentCourse::class)->course()->learn;
+        $learning = $lang === app(CurrentCourse::class)->course()->learn;
         $speed = $slow ? ($learning ? 0.7 : 0.8) : ($learning ? 0.95 : 1.0);
         $path = 'tts/'.hash('sha256', 'brainy|'.$voice.'|'.$speed.'|'.$text).'.mp3';
-        if (Storage::disk('local')->exists($path)) {
-            @touch(Storage::disk('local')->path($path));
-
+        if ($this->cached($path)) {
             return $path;
         }
         $res = Http::connectTimeout(1)->timeout(15)->post(rtrim(config('vocab.tts.brainy_url'), '/').'/synthesize', [
@@ -198,7 +199,7 @@ class TtsService
         if (! $res->successful() || $res->body() === '' || ! str_contains((string) $res->header('Content-Type'), 'audio/mpeg')) {
             throw new RuntimeException('La voz de Brainy respondió '.$res->status());
         }
-        Storage::disk('local')->put($path, $res->body());
+        $this->keep($path, $res->body(), ['provider' => 'brainy', 'voice' => $voice, 'lang' => $lang, 'speed' => $speed]);
 
         return $path;
     }
@@ -206,19 +207,43 @@ class TtsService
     /** Voz local Kokoro (tts-local/server.py en este Mac). */
     private function local(string $text, string $lang, bool $slow): string
     {
+        // tts-local has one fixed voice per language, so provider + lang is provider + voice here.
         $path = 'tts/'.hash('sha256', 'kokoro|'.$lang.'|'.($slow ? 1 : 0).'|'.$text).'.mp3';
-        if (Storage::disk('local')->exists($path)) {
-            @touch(Storage::disk('local')->path($path));
-
+        if ($this->cached($path)) {
             return $path;
         }
         $res = Http::connectTimeout(1)->timeout(20)->post(rtrim(config('vocab.tts.local_url'), '/').'/tts', compact('text', 'lang', 'slow'));
         if (! $res->successful() || $res->body() === '') {
             throw new RuntimeException('La voz local respondió '.$res->status());
         }
-        Storage::disk('local')->put($path, $res->body());
+        $this->keep($path, $res->body(), ['provider' => 'kokoro', 'voice' => 'tts-local-'.$lang, 'lang' => $lang, 'speed' => $slow ? 'slow' : 'normal']);
 
         return $path;
+    }
+
+    /** Is this audio already saved? If so, mark it as used today (tts:prune deletes audios unused for long). */
+    private function cached(string $path): bool
+    {
+        if (! Storage::disk('local')->exists($path)) {
+            return false;
+        }
+        @touch(Storage::disk('local')->path($path));
+
+        return true;
+    }
+
+    /** Save the mp3 and, next to it, who made it (<hash>.json): provider, voice, lang, speed, when. Never the user. */
+    private function keep(string $path, string $mp3, array $meta): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put($path, $mp3);
+        $disk->put(self::metaPath($path), json_encode($meta + ['created_at' => now()->toIso8601String()]));
+    }
+
+    /** tts/<hash>.mp3 → tts/<hash>.json */
+    public static function metaPath(string $mp3Path): string
+    {
+        return substr($mp3Path, 0, -4).'.json';
     }
 
     /** Texto escapado; en modo lento agrega pausas después de comas, dos puntos y puntos. */

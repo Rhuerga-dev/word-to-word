@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\TtsService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,7 +33,7 @@ class PruneTts extends Command
             if ($f['time'] >= $cutoff && $total <= $max) {
                 break;
             }
-            $disk->delete($f['path']);
+            $disk->delete([$f['path'], TtsService::metaPath($f['path'])]);   // and its .json, if any
             $total -= $f['size'];
             $deleted++;
         }

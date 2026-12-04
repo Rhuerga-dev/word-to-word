@@ -133,9 +133,10 @@ return [
         'voice_en' => env('TTS_VOICE_EN', 'en-US-AvaMultilingualNeural'),
         'voice_es' => env('TTS_VOICE_ES', 'es-MX-DaliaNeural'),
         // Brainy's voice server on this PC (brainy-tts, Piper, free): used FIRST. Empty BRAINY_TTS_URL turns it off.
-        // Voices: en_female / en_male (English), fast (Spanish). Cloned voices are never used here.
+        // Voices: en_male / en_female (English), fast (Spanish). Cloned voices are never used here.
+        // en_male by default (3-dec-2026): Piper en_female garbles single words (sit → «Setsen», checked with Whisper).
         'brainy_url' => env('BRAINY_TTS_URL', 'http://127.0.0.1:8190'),
-        'brainy_voice_en' => env('W2W_TTS_VOICE', 'en_female'),
+        'brainy_voice_en' => env('W2W_TTS_VOICE', 'en_male'),
         'brainy_voice_es' => env('W2W_TTS_VOICE_ES', 'fast'),
         // Voz local Kokoro (tts-local/), opcional: solo si pones KOKORO_URL=http://127.0.0.1:8880 en el .env.
         // Se usa primero si está encendida; si no, Azure.
