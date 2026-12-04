@@ -14,6 +14,13 @@ _Última actualización: 2026-12-03 (noche, Azure primero)_
 - Voz (03/12, noche): **Azure otra vez primero** (recurso `w2w-speech` en el plan **F0 gratis**, suscripción Pay-As-You-Go, alerta de gasto de **$1**). Orden de voces: audio ya guardado (de cualquier voz) → Azure → Brainy (`en_male`, local) → Kokoro (si hay `KOKORO_URL`) → voz del teléfono. Oír: Azure (frases cortas) → Whisper local. Nota de pronunciación: solo Azure.
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
+## Siguiente tarea de W2W: «Hablar con Brainy» (pedido de un usuario, 3-dic-2026)
+Un usuario preguntó si puede interactuar más con Brainy. Hoy Brainy es una mascota que solo reacciona (comer/jugar/limpiar/medicina) y la práctica de conversación (`POST /api/conversation`) es otra pantalla.
+Reynaldo eligió (3-dic) hacer esto cuando termine el trabajo actual de Brainy (regla: una app a la vez):
+- **Idea elegida (3): hablar con Brainy** — unir la conversación con la mascota: charla en inglés con Brainy, que recuerda lo aprendido y corrige con cariño. Voz Azure F0 (local de respaldo), Whisper para oír.
+- Extras posibles: (1) Brainy dice frases cortas según su estado; (2) Brainy repasa tus palabras preguntando; (4) memoria por usuario («last time you told me…»).
+- Cuidado: límite diario por usuario (el modelo local 30B calienta la PC; llegó a 95 °C el 3-dic) y que todo pase por la pasarela/Brainy (una sola IA).
+
 ## Próximo paso: pronunciación local (propuesta, sin hacer)
 Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponible»). Plan para hacerla local y gratis en la PC:
 - **Modelo**: wav2vec2 de fonemas (CTC). Candidatos: `facebook/wav2vec2-lv-60-espeak-cv-ft` (fonemas IPA de eSpeak, Apache-2.0,
