@@ -21,8 +21,8 @@ Reynaldo eligió (3-dic) hacer esto cuando termine el trabajo actual de Brainy (
 - Extras posibles: (1) Brainy dice frases cortas según su estado; (2) Brainy repasa tus palabras preguntando; (4) memoria por usuario («last time you told me…»).
 - Cuidado: límite diario por usuario (el modelo local 30B calienta la PC; llegó a 95 °C el 3-dic) y que todo pase por la pasarela/Brainy (una sola IA).
 
-## Pronunciación local (6-dic-2026, rama `pronunciation-local`, SIN PUBLICAR)
-Hecho en rama (no en main). Nota de pronunciación gratis en la PC cuando Azure no puede: Azure sigue **primero**.
+## Pronunciación local (6-dic-2026, PUBLICADA el 6-dic-2026)
+**En producción** (commit `1d2b878`, publicado 11:30; Brainy publicado antes, commit `21b86cc`). Nota de pronunciación gratis en la PC cuando Azure no puede: Azure sigue **primero**.
 - `PronunciationService::assess` prueba en el orden de `PRONUNCIATION_ORDER` (por defecto `azure,local`): Azure; si no
   hay clave, 401/403/429, caída, cortacircuitos abierto o cualquier error → **Brainy** (`App\Services\BrainyPronunciation`,
   puerta `POST 127.0.0.1:8191/task`, tarea `brainy.pronunciation`, secreto en `~/.config/brainy/service.secret`, nunca en .env).
@@ -36,10 +36,13 @@ Hecho en rama (no en main). Nota de pronunciación gratis en la PC cuando Azure 
 - Calidad (Brainy `eval/results/2026-12-06-pronunciation.md`, voces sintéticas): detecta bien QUÉ palabra falló
   (17/18) y las omitidas (40/40); la nota de la frase con una sola palabra mal queda alta (~84); sin prosodia.
   No comparado con alumnos reales ni con notas de Azure (W2W no guarda audios).
-- **Publicar** (después de publicar Brainy, rama `pronunciation` de `~/Code/brain`): unir `pronunciation-local` a main y push
-  (la publicación automática prueba y publica). Probar: con Azure apagado un rato (`PRONUNCIATION_ORDER=local` en el .env de
-  `~/apps/word-to-word`, con su OK) decir una frase en el Taller y ver `task brainy.pronunciation` en `~/logs/huergalabs/brainy.log`.
-- **Falta**: probar con grabaciones reales (teléfono y web); comparar notas con Azure en las mismas grabaciones.
+- **Publicado:** Azure sigue primero; Brainy solo entra cuando Azure falla (respaldo). El .env de producción NO tiene
+  `PRONUNCIATION_ORDER` (vale el defecto `azure,local`). Forzar lo local (para probarlo): `PRONUNCIATION_ORDER=local`;
+  apagar lo local: `PRONUNCIATION_ORDER=azure` (en el .env de `~/apps/word-to-word`, siempre con OK de Reynaldo).
+  Prueba al publicar: Brainy con un WAV sintético «I like this ship» → nota 98 en 1,5 s; W2W responde 200 en `/app/` y `/up`.
+  Ver uso: líneas `task brainy.pronunciation` en `~/logs/huergalabs/brainy.log`.
+- **Falta / no probado**: grabaciones reales de alumnos (teléfono y web); comparar notas con Azure en las mismas grabaciones;
+  el camino W2W → Brainy en producción con un alumno real (Azure no falló durante la publicación).
 
 ## (Plan original de la pronunciación local, ya hecho arriba)
 Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponible»). Plan para hacerla local y gratis en la PC:
@@ -86,7 +89,7 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
   `BRAINY_TTS_URL` (vacío = apagado), `W2W_TTS_VOICE` (`en_female`/`en_male`), `W2W_TTS_VOICE_ES`. Nunca se usa una voz clonada.
   Ajustes → comparar voces: «kokoro» ahora significa «voz local» (Brainy o Kokoro); acepta también `provider=brainy`.
   Test `TtsBrainyTest` (+8; servidor 357 ✓). El texto de error de esa prueba en la web aún habla de «tts-local» del Mac (cosmético).
-  **Sigue dependiendo de Azure: la nota de pronunciación** (ver «Próximo paso: pronunciación local»).
+  **Sigue dependiendo de Azure: la nota de pronunciación** (con respaldo local de Brainy desde el 6-dic: ver «Pronunciación local»).
 - (03/12) **Azure Speech rechaza la clave (401) desde las 11:57**: antes cada frase daba 502. Ahora (`AzureSpeech`, «cortacircuitos»):
   tras un 401/403 no se llama a Azure en 10 min (5xx/429/sin respuesta: 1 min) y se anota **una** línea cada 10 min
   («Azure Speech: clave rechazada (401)», nivel error para que salga en el panel). **Voz**: frases ya guardadas siguen sonando;
