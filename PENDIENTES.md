@@ -21,7 +21,27 @@ Reynaldo eligió (3-dic) hacer esto cuando termine el trabajo actual de Brainy (
 - Extras posibles: (1) Brainy dice frases cortas según su estado; (2) Brainy repasa tus palabras preguntando; (4) memoria por usuario («last time you told me…»).
 - Cuidado: límite diario por usuario (el modelo local 30B calienta la PC; llegó a 95 °C el 3-dic) y que todo pase por la pasarela/Brainy (una sola IA).
 
-## Próximo paso: pronunciación local (propuesta, sin hacer)
+## Pronunciación local (6-dic-2026, rama `pronunciation-local`, SIN PUBLICAR)
+Hecho en rama (no en main). Nota de pronunciación gratis en la PC cuando Azure no puede: Azure sigue **primero**.
+- `PronunciationService::assess` prueba en el orden de `PRONUNCIATION_ORDER` (por defecto `azure,local`): Azure; si no
+  hay clave, 401/403/429, caída, cortacircuitos abierto o cualquier error → **Brainy** (`App\Services\BrainyPronunciation`,
+  puerta `POST 127.0.0.1:8191/task`, tarea `brainy.pronunciation`, secreto en `~/.config/brainy/service.secret`, nunca en .env).
+  Si Brainy tampoco (apagado, sin la tarea = 404, ocupado, error) → lo de siempre: 503 «no disponible» (o 502 si Azure dio
+  un error raro). Brainy caído se recuerda 60 s (los siguientes alumnos no esperan).
+- Mismo JSON para la app: `recognized` vacío (Brainy no escribe palabras), `scores`, `words` con fonemas pasados al IPA de
+  Azure (iː→i, ɐ→ə, ɜː→ɝ, ɑːɹ→ɑ+ɹ…). Solo cursos en inglés. `enabled()` ahora es «Azure o Brainy configurado».
+  `lastProvider()` dice quién puntuó (solo interno; uso en `ai_usage` como `brainy/assess`).
+- Sin migraciones. `.env`: nada obligatorio (valores por defecto). Apagar lo local: `PRONUNCIATION_ORDER=azure`.
+- Tests: `PronunciationLocalFallbackTest` (15). Servidor 390 ✓ (antes 375).
+- Calidad (Brainy `eval/results/2026-12-06-pronunciation.md`, voces sintéticas): detecta bien QUÉ palabra falló
+  (17/18) y las omitidas (40/40); la nota de la frase con una sola palabra mal queda alta (~84); sin prosodia.
+  No comparado con alumnos reales ni con notas de Azure (W2W no guarda audios).
+- **Publicar** (después de publicar Brainy, rama `pronunciation` de `~/Code/brain`): unir `pronunciation-local` a main y push
+  (la publicación automática prueba y publica). Probar: con Azure apagado un rato (`PRONUNCIATION_ORDER=local` en el .env de
+  `~/apps/word-to-word`, con su OK) decir una frase en el Taller y ver `task brainy.pronunciation` en `~/logs/huergalabs/brainy.log`.
+- **Falta**: probar con grabaciones reales (teléfono y web); comparar notas con Azure en las mismas grabaciones.
+
+## (Plan original de la pronunciación local, ya hecho arriba)
 Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponible»). Plan para hacerla local y gratis en la PC:
 - **Modelo**: wav2vec2 de fonemas (CTC). Candidatos: `facebook/wav2vec2-lv-60-espeak-cv-ft` (fonemas IPA de eSpeak, Apache-2.0,
   ~1,2 GB, el mismo juego de fonemas que ya usa Piper) o `facebook/wav2vec2-xlsr-53-espeak-cv-ft` (Apache-2.0, multilingüe).

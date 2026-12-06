@@ -14,12 +14,45 @@ use Throwable;
  * Evaluación de pronunciación con Azure AI Speech (Pronunciation Assessment).
  * Recibe audio WAV PCM 16 kHz mono y el texto esperado; devuelve puntajes
  * generales, por palabra y por sonido (fonema IPA).
+ *
+ * Scoring providers in PRONUNCIATION_ORDER (default "azure,local"): Azure first (F0 free tier), and when it can not
+ * (no key, rejected key, quota, outage, circuit open, any error) Brainy's local model on this PC (BrainyPronunciation,
+ * English only). Same result array either way; lastProvider() says who scored (for logs and tests, not for the app).
  */
 class PronunciationService
 {
+    private ?string $lastProvider = null;
+
+    /** Can anyone score? (Azure configured, or Brainy's local scoring configured.) */
     public function enabled(): bool
     {
-        return filled(config('vocab.azure_speech.key'));
+        foreach ($this->order() as $provider) {
+            if ($provider === 'azure' && filled(config('vocab.azure_speech.key'))) {
+                return true;
+            }
+            if ($provider === 'local' && app(BrainyPronunciation::class)->enabled()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Who scored the last assess(): "azure", "local" or null. */
+    public function lastProvider(): ?string
+    {
+        return $this->lastProvider;
+    }
+
+    /** @return list<string> the scoring providers in order (only "azure" and "local"; never empty). */
+    public function order(): array
+    {
+        $order = array_values(array_unique(array_filter(
+            array_map('trim', explode(',', strtolower((string) config('vocab.pronunciation.order', 'azure,local')))),
+            fn ($p) => in_array($p, ['azure', 'local'], true)
+        )));
+
+        return $order ?: ['azure', 'local'];
     }
 
     /** Speech to text works with Azure or with the local Whisper. */
@@ -60,10 +93,51 @@ class PronunciationService
         return $response;
     }
 
+    /**
+     * Scores the recording with the first provider that can (PRONUNCIATION_ORDER). When every provider fails the
+     * first failure goes up as before: AzureSpeechUnavailable → «no disponible» (503), anything else → 502.
+     */
     public function assess(string $wavBytes, string $referenceText): array
     {
-        if (! $this->enabled()) {
-            throw new RuntimeException('Falta AZURE_SPEECH_KEY en el archivo .env');
+        $this->lastProvider = null;
+        $failure = null;
+        foreach ($this->order() as $provider) {
+            if ($provider === 'azure') {
+                if (! filled(config('vocab.azure_speech.key'))) {
+                    continue;
+                }
+                try {
+                    $result = $this->azureAssess($wavBytes, $referenceText);
+                    $this->lastProvider = 'azure';
+
+                    return $result;
+                } catch (AzureSpeechUnavailable $e) {
+                    $failure ??= $e;                    // expected while Azure is down: no report per request
+                } catch (Throwable $e) {
+                    $failure ??= $e;                    // reported below if someone else scores, or by the controller
+                }
+            } else {
+                $result = app(BrainyPronunciation::class)->assess($wavBytes, $referenceText, $this->locale());
+                if ($result !== null) {
+                    $this->lastProvider = 'local';
+                    if ($failure !== null && ! $failure instanceof AzureSpeechUnavailable) {
+                        report($failure);               // an unexpected Azure error: keep it visible in the panel
+                    }
+
+                    return $result;
+                }
+                $failure ??= new AzureSpeechUnavailable('La evaluación local de pronunciación no está disponible.');
+            }
+        }
+
+        throw $failure ?? new AzureSpeechUnavailable('Falta AZURE_SPEECH_KEY en el archivo .env');
+    }
+
+    /** Azure Pronunciation Assessment (the original scoring). */
+    public function azureAssess(string $wavBytes, string $referenceText): array
+    {
+        if (! filled(config('vocab.azure_speech.key'))) {
+            throw new AzureSpeechUnavailable('Falta AZURE_SPEECH_KEY en el archivo .env');
         }
 
         $config = base64_encode(json_encode([

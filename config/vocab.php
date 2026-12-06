@@ -155,6 +155,17 @@ return [
         'region' => env('AZURE_SPEECH_REGION') ?: 'eastus',
     ],
 
+    // Pronunciation score (6-dec-2026): Azure first, then Brainy's LOCAL model on this PC (free, English only) when Azure
+    // can not. PRONUNCIATION_ORDER=local,azure puts the local one first; "azure" alone = as before.
+    // Brainy's door ("una sola puerta"): its secret is read from ~/.config/brainy/service.secret (never in .env).
+    // Empty BRAINY_DOOR_URL turns the local score off.
+    'pronunciation' => [
+        'order' => env('PRONUNCIATION_ORDER', 'azure,local'),
+        'brainy_url' => env('BRAINY_DOOR_URL', 'http://127.0.0.1:8191'),
+        'brainy_secret_file' => env('BRAINY_DOOR_SECRET_FILE', ''),
+        'brainy_timeout' => (int) env('BRAINY_PRONUNCIATION_TIMEOUT', 25),
+    ],
+
     // Página /apoyo («Apoya mi desarrollo con un café»). Si faltan los dos, la página y su enlace no se muestran.
     'support' => [
         'zelle' => env('SUPPORT_ZELLE'),             // correo o teléfono de Zelle (EE. UU.)
