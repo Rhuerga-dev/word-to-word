@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-03 (noche, Azure primero)_
+_Última actualización: 2026-12-06 (Hablar con Brainy, en main local SIN publicar)_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
@@ -14,12 +14,31 @@ _Última actualización: 2026-12-03 (noche, Azure primero)_
 - Voz (03/12, noche): **Azure otra vez primero** (recurso `w2w-speech` en el plan **F0 gratis**, suscripción Pay-As-You-Go, alerta de gasto de **$1**). Orden de voces: audio ya guardado (de cualquier voz) → Azure → Brainy (`en_male`, local) → Kokoro (si hay `KOKORO_URL`) → voz del teléfono. Oír: Azure (frases cortas) → Whisper local. Nota de pronunciación: solo Azure.
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
-## Siguiente tarea de W2W: «Hablar con Brainy» (pedido de un usuario, 3-dic-2026)
-Un usuario preguntó si puede interactuar más con Brainy. Hoy Brainy es una mascota que solo reacciona (comer/jugar/limpiar/medicina) y la práctica de conversación (`POST /api/conversation`) es otra pantalla.
-Reynaldo eligió (3-dic) hacer esto cuando termine el trabajo actual de Brainy (regla: una app a la vez):
-- **Idea elegida (3): hablar con Brainy** — unir la conversación con la mascota: charla en inglés con Brainy, que recuerda lo aprendido y corrige con cariño. Voz Azure F0 (local de respaldo), Whisper para oír.
-- Extras posibles: (1) Brainy dice frases cortas según su estado; (2) Brainy repasa tus palabras preguntando; (4) memoria por usuario («last time you told me…»).
-- Cuidado: límite diario por usuario (el modelo local 30B calienta la PC; llegó a 95 °C el 3-dic) y que todo pase por la pasarela/Brainy (una sola IA).
+## Hablar con Brainy (6-dic-2026, HECHO en `main` local, **SIN push ni publicar**)
+Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y estas notas). **Falta el OK de Reynaldo para publicar.**
+- **Servidor**: `POST /api/pet/talk` (`BrainyTalk`, `PetTalkController`, `throttle:12,1`). Brainy habla en su papel (aprendiz curioso y
+  amable, pregunta por tu día, usa las palabras de hoy, nivel CEFR, corrige suave con FEEDBACK/FIX/USED; respuesta cortada a 3 frases/320
+  letras). La IA solo se llama en un turno del alumno; la frase de apertura es texto fijo por ánimo y nombre (`GET /pet` → `talk`
+  {opener, left, limit}). Sesión de habla `scenario=brainy` (Whisper, cuenta minutos hablados). `POST /pet/{feed|play|clean|medicine}` sigue
+  igual para apps viejas.
+- **Hablar cuida**: turno de 3+ palabras → XP `brainy_talk` (ánimo +0,5); si usó una palabra de hoy → `brainy_word` (comida +0,5).
+  Tope diario: 12 XP / 4 XP = como mucho 6 turnos y 4 palabras dan corazones (`XpService::CARE_FOLLOWS_CAP`: sin XP no hay cuidado).
+- **Límites** (`config/pet.php` → `talk`): por alumno `W2W_BRAINY_DAILY_TURNS` (20), global `W2W_BRAINY_GLOBAL_DAILY_TURNS` (600) →
+  429 «Brainy está cansado, vuelve mañana.». Cuentan en `pets.talk_day/talk_turns` (día de `VOCAB_TIMEZONE`). Nada obligatorio en .env.
+- **Memoria**: cada `W2W_BRAINY_MEMORY_EVERY` (4) turnos, una llamada corta guarda ≤ 3 datos (≤ 90 letras) en `pets.memory`, filtrados
+  (nada de salud, dinero, direcciones, teléfonos, correos, religión, política…). Se usa como «Last time you told me…». Se borra al reiniciar.
+- **Migración nueva (aditiva)**: `2026_12_06_000001_add_brainy_talk_to_pets` (memory TEXT null, talk_day DATE null, talk_turns). Se
+  corre sola al publicar → por eso hace falta el OK.
+- **App (solo Dart)**: `BrainyRoom` = Brainy grande con su frase en un globo (loader mientras piensa), micro (`MicButton`, icono `mic` ya
+  existente), charla debajo con correcciones, UN panel de corazones y UN enlace «Ejercicios para Brainy» (abre lo que más falta) en vez de
+  los 4 botones. Lo usan Modo Brainy y la pantalla de Brainy (ya no sale el panel dos veces). «Mi sesión de hoy» empieza la sesión en 1 toque.
+- **Web**: lo mismo en `pet.js` (micro, globo, charla, enlace, sesión en 1 toque); la charla se cierra al cambiar de pantalla. pet.js v3,
+  app.js v27, caché sw v55.
+- **Modelo del agente `w2w`**: el modelo y el modo se guardan en la base de datos del panel (tabla `ai_agents`), no en el código; no la
+  pude leer. Según las notas (15/11) es «Solo Claude»; por defecto los agentes nuevos usan `claude-haiku-5-5`. Si estuviera en «local
+  primero», el local (qwen3 30B) solo contesta si hay conocimiento aprendido. Comprobar en el panel → IA → Agentes.
+- Tests: servidor **408 ✓** (+18: `BrainyTalkTest` 17, `WebAppParityTest` +1); app **232 ✓** (+2 saltados), `flutter analyze` limpio.
+- **No probado**: con la IA de verdad (solo con respuestas falsas en tests), en un teléfono real, en la web del iPhone, ni el Android.
 
 ## Pronunciación local (6-dic-2026, PUBLICADA el 6-dic-2026)
 **En producción** (commit `1d2b878`, publicado 11:30; Brainy publicado antes, commit `21b86cc`). Nota de pronunciación gratis en la PC cuando Azure no puede: Azure sigue **primero**.
@@ -319,6 +338,9 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
 - Recursos de la tienda: icono 512, gráfico 1024×500 y 4 capturas en `mobile/store/`.
 
 ## Pendiente (Reynaldo)
+- [ ] **Hablar con Brainy** (6-dic): dar OK para publicar (push a `main` → tests → corre la migración aditiva
+  `2026_12_06_000001_add_brainy_talk_to_pets`). Después: parche Android de Shorebird (solo Dart; `--dry-run` antes) y probarlo en el teléfono.
+- [ ] Mirar en el panel (IA → Agentes) qué modelo y modo tiene el agente `w2w` (Claude o local primero).
 - (03/12) Escuchar las muestras de voz (Piper en_male, Kokoro mujer y hombre: carpeta `voices2` que te pasó Claude) y decidir si
   W2W pasa a Kokoro (`W2W_TTS_VOICE=en_kokoro_f` o `en_kokoro_m` en `.env`; hoy no es la de por defecto).
 - [ ] **Subir la 1.0.15 (17) a Play → Prueba interna** (borde a borde, 03/12). Ya compilada con Shorebird (release 1.0.15+17,
@@ -389,6 +411,8 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
 - [ ] Completar la ficha de Play con el icono, el gráfico, las capturas y las descripciones (corta y completa).
 
 ## Pendiente (código)
+- Hablar con Brainy: W2W no manda `user` a la pasarela (sin tope por alumno del lado del panel; el tope está en W2W). La charla de la
+  app no tiene manos libres (se toca el micro en cada turno). El alumno no puede ver ni borrar lo que Brainy recuerda (solo con «reiniciar»).
 - (03/12) Si se elige Kokoro: ponerlo de voz por defecto (`config/vocab.php`) y purgar la voz vieja con `tts:purge`.
 - **Describir foto** (`describePicture`): la pasarela del panel solo acepta texto, así que hoy responde «La IA no respondió».
   Hace falta un camino con visión (por Brainy o el panel) o quitar el modo «picture» de las sesiones.

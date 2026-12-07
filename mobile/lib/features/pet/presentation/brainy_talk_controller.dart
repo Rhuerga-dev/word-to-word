@@ -114,10 +114,12 @@ class BrainyTalkController extends AutoDisposeNotifier<BrainyTalkState> {
   @override
   BrainyTalkState build() {
     // Leaving the screen closes the speaking session (it counts as minutes spoken).
+    // The api is taken now: providers can't be read while this one is being disposed.
+    final api = ref.read(brainyTalkApiProvider);
     ref.onDispose(() {
       final id = state.sessionId;
       if (id != null && state.messages.any((m) => m.me)) {
-        _api.finish(id).catchError((Object _) {});
+        api.finish(id).catchError((Object _) {});
       }
     });
     return const BrainyTalkState();
