@@ -16,6 +16,7 @@ class XpService
         'learn' => 5, 'review' => 3, 'review_again' => 1, 'mistake' => 5, 'mistake_fail' => 1,
         'pronunciation' => 1, 'lab' => 15, 'session' => 10, 'unit' => 50, 'ear' => 2,
         'brainy_talk' => 2, 'brainy_word' => 1,
+        'verbs' => 3,   // irregular verbs game: family and past both right
     ];
 
     public const DAILY_CAP = [
@@ -23,6 +24,7 @@ class XpService
         'pronunciation' => 60, 'lab' => 60, 'session' => 30, 'speak' => 300, 'unit' => 100, 'ear' => 100,
         // Talking with Brainy: 6 turns and 4 target words a day give points AND care; more turns are just practice.
         'brainy_talk' => 12, 'brainy_word' => 4,
+        'verbs' => 60,
     ];
 
     /** Sources whose pet care follows the XP cap (no XP today = no care), so chatting can't be farmed for hearts. */

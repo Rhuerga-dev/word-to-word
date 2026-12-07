@@ -40,6 +40,29 @@ Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y 
 - Tests: servidor **408 ✓** (+18: `BrainyTalkTest` 17, `WebAppParityTest` +1); app **232 ✓** (+2 saltados), `flutter analyze` limpio.
 - **No probado**: con la IA de verdad (solo con respuestas falsas en tests), en un teléfono real, en la web del iPhone, ni el Android.
 
+## Verbos irregulares por familias (6-dic-2026, rama `feat/irregular-verbs`, SIN publicar)
+- **Contenido** en `config/verbs.php` (se lee con `CoursePack`; el curso es-en no tiene verbos): 8 familias (nombre, patrón,
+  truco propio en español, frase de diálogo) y 58 verbos (48 en las tablas + 10 solo para el juego), con pasado y participio
+  (inglés de EE. UU.), significado, ejemplo A2–B1 y su traducción. Trampas: bring ≠ «brang» (familia 5), drink ≠ «drought»
+  (familia 2), meet → met sin t extra, «I was born» (bear: borne/born).
+- **API**: `GET /api/verbs` (familias + lista del juego) y `POST /api/verbs/answer` {verb, family, past | heard | audio}.
+  El servidor comprueba la familia y el pasado (escrito, lo que oyó el navegador, o voz puntuada con `PronunciationService`:
+  nota ≥ 60 y sin palabra omitida). Bien → XP de la fuente nueva **`verbs`** (3 puntos, tope 60/día; también da merienda a
+  Brainy). Mal → «base - pasado - participio» entra en **tus palabras** (como «añadir mi palabra»: source personal, repaso
+  mañana, FSRS); si ya estaba, no se toca su calendario. Sin migraciones.
+- **Audio**: el de siempre, `GET /api/tts` (audio guardado → Azure → voz local → voz del teléfono/navegador); no se pregenera.
+- **Web**: Practicar → «Verbos irregulares» (`public/app/verbs.js?v=1`, `today.js?v=11`, caché `wtw-shell-v55`).
+- **App**: Practicar → «Verbos irregulares» (`features/verbs/`, solo Dart, icono ya usado `lightbulb_outline`) → vale un parche de Shorebird.
+- Tests: servidor 407 ✓ (`IrregularVerbsTest`, 17); app 226 ✓ (+2 saltados, `verbs_test.dart`), `flutter analyze` limpio.
+- **Falta / no probado**: no probado en un teléfono ni en el navegador real; publicar (merge a main) y parche de Shorebird.
+
+## Siguiente tarea de W2W: «Hablar con Brainy» (pedido de un usuario, 3-dic-2026)
+Un usuario preguntó si puede interactuar más con Brainy. Hoy Brainy es una mascota que solo reacciona (comer/jugar/limpiar/medicina) y la práctica de conversación (`POST /api/conversation`) es otra pantalla.
+Reynaldo eligió (3-dic) hacer esto cuando termine el trabajo actual de Brainy (regla: una app a la vez):
+- **Idea elegida (3): hablar con Brainy** — unir la conversación con la mascota: charla en inglés con Brainy, que recuerda lo aprendido y corrige con cariño. Voz Azure F0 (local de respaldo), Whisper para oír.
+- Extras posibles: (1) Brainy dice frases cortas según su estado; (2) Brainy repasa tus palabras preguntando; (4) memoria por usuario («last time you told me…»).
+- Cuidado: límite diario por usuario (el modelo local 30B calienta la PC; llegó a 95 °C el 3-dic) y que todo pase por la pasarela/Brainy (una sola IA).
+
 ## Pronunciación local (6-dic-2026, PUBLICADA el 6-dic-2026)
 **En producción** (commit `1d2b878`, publicado 11:30; Brainy publicado antes, commit `21b86cc`). Nota de pronunciación gratis en la PC cuando Azure no puede: Azure sigue **primero**.
 - `PronunciationService::assess` prueba en el orden de `PRONUNCIATION_ORDER` (por defecto `azure,local`): Azure; si no

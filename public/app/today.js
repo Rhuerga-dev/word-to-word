@@ -107,11 +107,13 @@ function prOpen() {
       ${T("prCards", I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/>'), "Fichas", "repasos y palabras nuevas")}
       ${T("prLab", I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'), "Taller de pronunciación", "sonido por sonido")}
       ${T("prChat", I('<path d="M4 5h16v10H8l-4 4z"/>'), "Chat escrito", "conversación escribiendo")}
+      ${T("prVerbs", I('<path d="M4 6h16M4 12h10M4 18h6"/><path d="m17 15 3 3-3 3"/>'), "Verbos irregulares", "por familias: aprende y juega")}
     </div>`;
   $("prSpeak").onclick = () => showTab("speak");
   $("prCards").onclick = () => showTab("cards");
   $("prLab").onclick = () => { unlockAudio(); lab.returnTo = null; openLab(); };
   $("prChat").onclick = () => showTab("chat");
+  $("prVerbs").onclick = () => { if (typeof vbOpen === "function") vbOpen(); };
 }
 
 // ---------- Camino ----------
