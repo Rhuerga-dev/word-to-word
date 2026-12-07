@@ -118,3 +118,12 @@ String? petFormName(String? form) => switch (form) {
 
 /// Nombre de una etapa por su clave (para su historial).
 String petStageKeyName(String key) => petStageName(PetState(stageKey: key));
+
+/// The one exercise Brainy needs most now, for the «Ejercicios para Brainy» link (the daily session does the rest).
+PetAction petNeededAction(PetCare c) => c.sick
+    ? PetAction.medicine
+    : switch (c.mood) {
+        'messy' => PetAction.clean,
+        'bored' => PetAction.play,
+        _ => PetAction.feed,
+      };

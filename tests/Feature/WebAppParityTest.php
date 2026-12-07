@@ -73,6 +73,20 @@ class WebAppParityTest extends TestCase
         $this->assertStringNotContainsString('onclick=', $js);
     }
 
+    public function test_hablar_con_brainy_esta_en_la_web_como_en_la_app(): void
+    {
+        $js = $this->file('pet.js');
+        foreach (['"/pet/talk"', 'scenario: "brainy"', 'data-pet="talk"', 'Ejercicios para Brainy', 'Brainy está cansado, vuelve mañana.', '.slice(-20)'] as $needle) {
+            $this->assertStringContainsString($needle, $js);
+        }
+        // «Mi sesión de hoy» empieza la sesión con un solo toque, y ya no hay 4 botones de cuidado en pantalla.
+        $this->assertStringContainsString('data-pet="session"', $js);
+        $this->assertStringContainsString('sessStart()', $js);
+        $this->assertStringNotContainsString('petCarePanel', $js);
+        // Al cambiar de pantalla se cierra la charla.
+        $this->assertStringContainsString('petTalkLeave()', $this->file('app.js'));
+    }
+
     public function test_los_colores_de_brainy_son_los_del_servidor(): void
     {
         preg_match_all("/^\\s*\\['([a-z]+)', '/m", $this->file('pet-draw.js'), $m);

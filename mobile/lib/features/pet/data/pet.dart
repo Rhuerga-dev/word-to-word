@@ -114,6 +114,22 @@ class PetCare {
   }
 }
 
+/// "Talk with Brainy" (GET /api/pet → `talk`): its opening line (by mood and name) and the turns left today.
+/// null with an older server: then there is no chat.
+class PetTalkInfo {
+  const PetTalkInfo({required this.opener, this.left = 0, this.limit = 0});
+  final String opener;
+  final int left, limit;
+
+  static PetTalkInfo? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final j = asMap(json);
+    final opener = asString(j['opener']);
+    if (opener.isEmpty) return null;
+    return PetTalkInfo(opener: opener, left: asInt(j['left']), limit: asInt(j['limit']));
+  }
+}
+
 /// El estado de la mascota (GET /api/pet). Lo calcula el servidor con lo que ya aprendiste.
 class PetState {
   const PetState({
@@ -129,6 +145,7 @@ class PetState {
     this.nextAt,
     this.skills = const {},
     this.care,
+    this.talk,
   });
 
   final String name;
@@ -157,6 +174,9 @@ class PetState {
   /// Sus cuidados; null con un servidor que aún no los tiene (entonces la mascota sale como antes, sin barras).
   final PetCare? care;
 
+  /// The chat with Brainy (opening line, turns left today); null = this server has no chat.
+  final PetTalkInfo? talk;
+
   /// La misma mascota con otro nombre o color (para verla cambiar al momento, antes de que responda el servidor).
   PetState copyWith({String? name, bool? named, String? color, bool keepColor = true}) => PetState(
         name: name ?? this.name,
@@ -171,6 +191,7 @@ class PetState {
         nextAt: nextAt,
         skills: skills,
         care: care,
+        talk: talk,
       );
 
   PetSkill skill(PetRegion r) => skills[r] ?? const PetSkill();
@@ -196,6 +217,7 @@ class PetState {
       nextAt: s['next'] == null ? null : asInt(s['next']),
       skills: {for (final r in PetRegion.values) r: PetSkill.fromJson(asMap(regions[r.name]))},
       care: PetCare.tryParse(j['care']),
+      talk: PetTalkInfo.tryParse(j['talk']),
     );
   }
 }

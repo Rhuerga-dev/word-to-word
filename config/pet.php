@@ -67,6 +67,25 @@ return [
             'mistake_fail' => ['joy' => 0.25, 'kind' => 'talk'],
             'session' => ['joy' => 1],
             'unit' => ['food' => 1, 'joy' => 2],
+            // Talking with Brainy is care too (capped per day in XpService::DAILY_CAP).
+            'brainy_talk' => ['joy' => 0.5, 'kind' => 'talk'],      // a real turn (3+ words)
+            'brainy_word' => ['food' => 0.5, 'kind' => 'vocab'],    // ...that used a target word of today
         ],
+    ],
+
+    /*
+     | "Talk with Brainy": a short voice chat with the pet (AI through the panel gateway, only on student turns).
+     | Limits: per student per day and for the whole app per day (Huerga Labs rule), short replies.
+     */
+    'talk' => [
+        'daily_turns' => (int) env('W2W_BRAINY_DAILY_TURNS', 20),          // per student per day
+        'global_daily_turns' => (int) env('W2W_BRAINY_GLOBAL_DAILY_TURNS', 600), // all students together
+        'memory_every' => (int) env('W2W_BRAINY_MEMORY_EVERY', 4),          // student turns between memory updates
+        'min_words' => 3,           // a turn with fewer words does not care for Brainy
+        'max_history' => 20,        // messages the app may send per turn
+        'max_message_chars' => 500,
+        'reply_chars' => 320,       // Brainy's reply is cut to this (and to 3 sentences)
+        'memory_facts' => 3,        // facts it remembers about the student
+        'memory_fact_chars' => 90,
     ],
 ];

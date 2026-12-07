@@ -811,6 +811,7 @@ function showTab(which) {
   which = which === true ? "chat" : which === false ? "cards" : which;
   if (which !== "cards" && hf.on) stopHF();
   if (which !== "speak" && typeof spLeave === "function") spLeave();
+  if (typeof petTalkLeave === "function") petTalkLeave();   // cierra la charla con Brainy al cambiar de pantalla
   currentTab = which;
   document.body.dataset.nav = which === "progress" ? "progress" : which === "cards" ? "cards" : NAV_OF[which];
   if ($("labView") && !$("labView").hidden) { lab.on = false; if (stopRecording) stopRecording(); $("labView").hidden = true; }

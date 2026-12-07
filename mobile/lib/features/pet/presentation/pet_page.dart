@@ -6,8 +6,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../experiments/data/brainy_experiment.dart';
 import '../data/pet.dart';
+import 'brainy_room.dart';
 import 'pet_brain.dart';
-import 'pet_care_panel.dart';
 import 'pet_figure.dart';
 import 'pet_providers.dart';
 import 'pet_texts.dart';
@@ -48,7 +48,9 @@ class PetView extends StatelessWidget {
       // Scrolls behind the gesture bar (edge-to-edge), but the end of the list stays clear of it.
       padding: EdgeInsets.fromLTRB(20, 4, 20, 28 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Center(child: care == null ? PetFigure(pet: pet, size: 250) : PetWithBubble(pet: pet, size: 250)),
+        // With care: the same Brainy block as «Modo Brainy» (talk, hearts, exercises link). Without: just the figure.
+        if (care == null) Center(child: PetFigure(pet: pet, size: 250)) else BrainyRoom(pet: pet, size: 230),
+        const SizedBox(height: 10),
         Text(petStageName(pet), textAlign: TextAlign.center, style: W.display(28)),
         const SizedBox(height: 4),
         Text(tr('Etapa {0} de {1}', [pet.stage + 1, pet.stages]), textAlign: TextAlign.center, style: const TextStyle(color: W.muted)),
@@ -61,7 +63,6 @@ class PetView extends StatelessWidget {
           style: const TextStyle(color: W.muted, fontSize: 13),
         ),
         const SizedBox(height: 18),
-        if (care != null) ...[PetCarePanel(care: care), const SizedBox(height: 14)],
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),

@@ -1,14 +1,17 @@
 /* Brainy en la web (como en la app, mobile/lib/features/pet): la mascota que aprende lo que tú aprendes.
-   - Hoy: su tarjeta; con «Modo Brainy» la pantalla de Hoy ES la mascota (barras de corazones y botones de cuidado).
+   - Hoy: su tarjeta; con «Modo Brainy» la pantalla de Hoy ES la mascota (charla, corazones, «Ejercicios para Brainy»).
    - Pantalla de Brainy: etapa, cuidados, su cerebro (zonas) y su historia.
    - Nacimiento (una vez): animación, «¿Cómo me quieres llamar?» y el color.
    - Ajustes → Brainy: Modo Brainy, nombre y color.
    El dibujo y las animaciones están en pet-draw.js (W2WPetDraw). Si no cargara, sale un 🧠 y todo lo demás funciona.
+   - Hablar con Brainy: micro + charla debajo; Brainy contesta en su globo y en voz alta (POST /pet/talk). Hablar la cuida.
    API: GET /pet, PUT /pet/name {name|null}, PUT /pet/color {color|null}, POST /pet/{feed|play|clean|medicine} → {go},
+        POST /pet/talk {messages, session_id} → {reply, feedback, mistakes, left, pet} (429 = Brainy cansado),
         POST /experiments/brainy {mode, changed, opened?} (solo si el servidor propone un modo: brainy_default de /me).
    Sin atributos de evento en el HTML (CSP): los botones llevan data-pet="…" y aquí se escuchan. */
 "use strict";
-const pet = { data: null, loaded: false, thanks: null, figs: [], birth: null, busy: null, msg: "", sent: null, naming: false };
+const pet = { data: null, loaded: false, thanks: null, figs: [], birth: null, busy: null, msg: "", sent: null, naming: false,
+  talk: { msgs: [], busy: "", session: null, status: "", left: null } };
 
 // ---------- textos (los mismos que la app) ----------
 const PET_STAGE = { spark: "Chispa", sprout: "Brote", curious: "Aprendiz", chatty: "Voz", wise: "Mente brillante" };
@@ -74,18 +77,112 @@ function petWithBubble(size) {
   const c = petCare(), text = pet.thanks ? PET_THANKS[pet.thanks] : (c ? PET_BUBBLE[c.mood] : null);
   return `<div class="pet-stage" style="width:${Math.round(size * 1.25)}px;height:${size}px">${petFig(size)}${text ? `<span class="pet-bubble" lang="en">${esc(text)}</span>` : ""}</div>`;
 }
-function petCarePanel() {
+/** Cómo está y sus cuatro barras de corazones (sin botones: cuidarla es estudiar y hablar con ella). */
+function petNeeds() {
   const c = petCare(); if (!c) return "";
   const max = (c.needs.food && c.needs.food.max) || 4;
-  const want = { feed: c.mood === "hungry", play: c.mood === "bored", clean: c.mood === "messy", medicine: !!c.sick };
   return `<div class="pet-panel">
     <b>${esc(PET_MOOD[c.mood] || "Brainy está bien.")}</b>
-    <p class="note">Cuidarla es estudiar: cada botón abre un ejercicio.</p>
+    <p class="note">Cuidarla es estudiar: háblale o haz tu sesión.</p>
     ${PET_NEEDS.map(([k, label, color]) => `<div class="pet-need"><span>${esc(label)}</span>${petHearts(Math.max(0, Math.min(max, (c.needs[k] || {}).hearts ?? max)), max, color, label)}</div>`).join("")}
-    <div class="pet-actions">${PET_ACTIONS.map(([k, emoji, name, hint]) => `<button type="button" class="pet-act${want[k] ? " want" : ""}" data-pet="act" data-act="${k}" aria-label="${esc(name)}: ${esc(hint)}"${pet.busy ? " disabled" : ""}>
-      <span class="e${pet.busy === k ? " busy" : ""}" aria-hidden="true">${emoji}</span><b>${esc(name)}</b><small>${esc(hint)}</small></button>`).join("")}</div>
-    ${pet.msg ? `<p class="note" aria-live="polite">${esc(pet.msg)}</p>` : ""}
   </div>`;
+}
+/** El ejercicio que más le hace falta ahora (uno solo; la sesión del día ya hace lo demás). */
+function petNeededAction() {
+  const c = petCare() || {};
+  return c.sick ? "medicine" : c.mood === "messy" ? "clean" : c.mood === "bored" ? "play" : "feed";
+}
+/** Brainy en grande con lo que dice, el micro y la charla debajo, sus corazones y un enlace a sus ejercicios.
+    Con un servidor sin charla, sale su globo de siempre. */
+function petRoom(size) {
+  const talk = pet.data && pet.data.talk;
+  return `${talk ? `<div class="pet-talk-say" data-pettalk="say" lang="en" aria-live="polite">${petSayHTML()}</div><div class="pet-stage">${petFig(size)}</div>` : petWithBubble(size)}
+    ${talk ? `<div class="pet-talk" data-pettalk="box">${petTalkHTML()}</div>` : ""}
+    <div data-pettalk="needs">${petNeeds()}</div>
+    <button type="button" class="linkish" data-pet="act" data-act="${petNeededAction()}"${pet.busy ? " disabled" : ""}>Ejercicios para Brainy</button>
+    ${pet.msg ? `<p class="note pet-c" aria-live="polite">${esc(pet.msg)}</p>` : ""}`;
+}
+
+// ---------- hablar con Brainy ----------
+function petOpener() { return (pet.data && pet.data.talk && pet.data.talk.opener) || "Hi! How is your day going?"; }
+function petSayHTML() {
+  const t = pet.talk;
+  if (t.busy === "think") return `<span class="pet-dots" role="img" aria-label="Brainy está pensando"><i></i><i></i><i></i></span>`;
+  const last = [...t.msgs].reverse().find(m => m.role === "assistant");
+  return esc(last ? last.content : petOpener());
+}
+function petTalkLeft() { const t = pet.talk; return t.left != null ? t.left : ((pet.data && pet.data.talk && pet.data.talk.left) ?? 0); }
+function petTalkHTML() {
+  const t = pet.talk;
+  const status = { start: "Preparando…", listen: "Te escucho… toca otra vez para terminar", check: "Entendiendo lo que dijiste…", think: "Brainy está pensando…", speak: "Brainy está hablando…" }[t.busy] || t.status;
+  const tired = petTalkLeft() <= 0 && !t.busy;
+  return `<button type="button" class="pet-mic${t.busy === "listen" ? " on" : ""}" data-pet="talk"${tired || (t.busy && t.busy !== "listen") ? " disabled" : ""}
+      aria-label="${t.busy === "listen" ? "Terminar de hablar" : "Hablar con Brainy"}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <p class="note pet-c" aria-live="polite">${esc(tired ? "Brainy está cansado, vuelve mañana." : status || "Toca el micro y háblale en inglés.")}</p>
+    <div class="pet-chat">${t.msgs.map(m => m.role === "user"
+      ? `<div class="pet-msg me"><span lang="en">${esc(m.content)}</span>${m.feedback ? `<small class="note">${esc(m.feedback)}</small>` : ""}${(m.fixes || []).map(f => `<small class="pet-fix" lang="en">${esc(f.said)} → <b>${esc(f.correct)}</b></small>`).join("")}</div>`
+      : `<div class="pet-msg" lang="en">${esc(m.content)}</div>`).join("")}</div>`;
+}
+function petTalkRender() {
+  document.querySelectorAll('[data-pettalk="say"]').forEach(el => { el.innerHTML = petSayHTML(); });
+  document.querySelectorAll('[data-pettalk="box"]').forEach(el => { el.innerHTML = petTalkHTML(); });
+}
+/** Los corazones se ven subir al momento (sin volver a dibujar a Brainy). */
+function petRefreshNeeds() { document.querySelectorAll('[data-pettalk="needs"]').forEach(el => { el.innerHTML = petNeeds(); }); }
+function petSayAloud(text) {
+  if (typeof useTts === "function" && useTts()) return playTts(text, "en", false).catch(() => typeof spSayBrowser === "function" ? spSayBrowser(text) : null);
+  return typeof spSayBrowser === "function" ? spSayBrowser(text) : Promise.resolve();
+}
+/** Un turno: grabar (o el reconocimiento del navegador) → texto → Brainy contesta en su globo y en voz alta. */
+async function petTalk() {
+  const t = pet.talk;
+  if (t.busy === "listen") { if (typeof stopRecording === "function") stopRecording(); return; }
+  if (t.busy || petTalkLeft() <= 0) return;
+  unlockAudio();
+  if (!cfg.pronunciation && !SR) { t.status = "Para hablar hace falta el reconocimiento de voz: en el ordenador funciona con Google Chrome."; return petTalkRender(); }
+  t.status = "";
+  try {
+    if (!t.session) { t.busy = "start"; petTalkRender(); t.session = (await api("/speaking/sessions", { method: "POST", body: { scenario: "brainy" } })).id; }
+    t.busy = "listen"; petTalkRender();
+    let r;
+    if (cfg.pronunciation) {
+      const wav = await recordWav(30000, null, 2.0);
+      if (!wav.heard) { t.busy = ""; t.status = "No te oí. Toca el micro y habla."; return petTalkRender(); }
+      t.busy = "check"; petTalkRender();
+      const fd = new FormData(); fd.append("audio", wav, "voz.wav");
+      r = await api(`/speaking/sessions/${t.session}/turns`, { method: "POST", body: fd });
+    } else {
+      const t0 = Date.now(); let alts = [];
+      try { alts = await browserListen(); } catch (e) { if (!/No oí/.test(e.message)) throw e; }
+      const text = (alts[0] || "").trim();
+      if (!text) { t.busy = ""; t.status = "No te oí. Toca el micro y habla."; return petTalkRender(); }
+      t.busy = "check"; petTalkRender();
+      r = await api(`/speaking/sessions/${t.session}/turns`, { method: "POST", body: { text, ms: Math.min(60000, Math.max(0, Date.now() - t0 - 800)) } });
+    }
+    const said = String((r && r.text) || "").trim();
+    if (!said) { t.busy = ""; t.status = "No te entendí. Prueba otra vez."; return petTalkRender(); }
+    t.msgs.push({ role: "user", content: said.slice(0, 500) });
+    t.busy = "think"; petTalkRender();
+    // Brainy's opening line goes first; the server only answers a student turn (max 20 messages).
+    const msgs = [{ role: "assistant", content: petOpener() }, ...t.msgs].slice(-20).map(({ role, content }) => ({ role, content }));
+    let j;
+    try { j = await api("/pet/talk", { method: "POST", body: { messages: msgs, session_id: t.session } }); }
+    catch (e) { t.msgs.pop(); if (e.status === 429) t.left = 0; throw e; }
+    const me = t.msgs[t.msgs.length - 1]; me.feedback = j.feedback; me.fixes = j.mistakes || [];
+    t.msgs.push({ role: "assistant", content: j.reply });
+    t.left = j.left;
+    if (j.pet && j.pet.stage) { pet.data = j.pet; petRefreshFigs(); petRefreshNeeds(); }
+    t.busy = "speak"; petTalkRender();
+    await petSayAloud(j.reply);
+  } catch (e) { t.status = e.message; }
+  t.busy = ""; petTalkRender();
+}
+/** Al salir de la pantalla: se cierra la charla (cuenta como minutos hablados) y la próxima empieza de cero. */
+function petTalkLeave() {
+  const t = pet.talk;
+  if (t.busy === "listen" && typeof stopRecording === "function") stopRecording();
+  if (t.session && t.msgs.length) api(`/speaking/sessions/${t.session}/finish`, { method: "POST" }).catch(() => {});
+  pet.talk = { msgs: [], busy: "", session: null, status: "", left: t.left };
 }
 
 // ---------- Hoy: tarjeta y Modo Brainy ----------
@@ -104,9 +201,9 @@ function petHomeRender(el) {
   const p = pet.data;
   el.innerHTML = `<div class="pet-home">
     <p class="note pet-title">${esc(p.name)} · ${esc(petStageName(p.stage.key))}</p>
-    ${petWithBubble(220)}
-    ${petCarePanel()}
-    <button type="button" class="td-go pet-session" data-pet="classic">Mi sesión de hoy</button>
+    ${petRoom(220)}
+    <button type="button" class="td-go pet-session" data-pet="session">Mi sesión de hoy</button>
+    <button type="button" class="linkish" data-pet="classic">Ver Hoy completo</button>
     <button type="button" class="linkish" data-pet="open">Ver su cerebro y su historia</button></div>`;
   petMountAll(el);
   return true;
@@ -129,12 +226,11 @@ function petRender() {
   const form = c && PET_FORM[c.form], leaning = c && PET_FORM[c.leaning];
   el.innerHTML = `<div class="kind"><span>Brainy</span><button type="button" class="linkish" data-pet="back">Volver</button></div>
     <div class="pet-page">
-    ${c ? petWithBubble(240) : `<div class="pet-stage">${petFig(240)}</div>`}
+    ${c ? petRoom(240) : `<div class="pet-stage">${petFig(240)}</div>`}
     <h2 class="pet-stage-name">${esc(petStageName(p.stage.key))}</h2>
     <p class="note pet-c">Etapa ${(p.stage.index || 0) + 1} de ${p.stage.count || 5}</p>
     <span class="sp-bar pet-bar"><i style="width:${Math.round((p.stage.progress || 0) * 100)}%"></i></span>
     <p class="note pet-c">${last ? "Brainy ya llegó a su última etapa. Sigue encendiendo su cerebro." : `${toNext === 1 ? "Falta 1 punto" : `Faltan ${toNext} puntos`} para crecer`}</p>
-    ${petCarePanel()}
     <div class="pet-panel"><b>Su cerebro</b>
       ${lit ? `<p class="note">${lit.lit} de ${lit.total} neuronas encendidas</p>` : ""}
       ${PET_REGIONS.map(([k, label, color]) => { const s = petRegion(k); return `<div class="pet-skill"><span><i style="background:${color}"></i>${esc(label)}</span><b>${s.count} / ${s.target}</b>
@@ -317,6 +413,8 @@ document.addEventListener("click", e => {
   if (k === "open") showTab("pet");
   else if (k === "back") showTab("today");
   else if (k === "classic") { td.classic = true; tdRender(); }
+  else if (k === "session") { unlockAudio(); sessStart(); }   // «Mi sesión de hoy» empieza con un solo toque
+  else if (k === "talk") petTalk();
   else if (k === "act") { unlockAudio(); petAct(b.dataset.act); }
   else if (k === "birth-name") petBirthName(false);
   else if (k === "birth-later") petBirthName(true);

@@ -44,42 +44,22 @@ class PetWithBubble extends ConsumerWidget {
   }
 }
 
-/// Los cuidados de Brainy: cómo está, sus cuatro barras de corazones y los botones.
-/// Cada botón abre un ejercicio de W2W de siempre; hacerlo es lo que la cuida.
-class PetCarePanel extends ConsumerStatefulWidget {
-  const PetCarePanel({super.key, required this.care, this.onAction});
+/// How Brainy is and its four heart bars. No buttons: caring for it is studying and talking with it
+/// (the one exercises link lives in [BrainyRoom]).
+class PetNeedsCard extends StatelessWidget {
+  const PetNeedsCard({super.key, required this.care});
   final PetCare care;
-
-  /// Para probar la pantalla sin navegar. Por defecto, [runPetCare].
-  final Future<void> Function(PetAction action)? onAction;
-
-  @override
-  ConsumerState<PetCarePanel> createState() => _PetCarePanelState();
-}
-
-class _PetCarePanelState extends ConsumerState<PetCarePanel> {
-  PetAction? _busy;
-
-  Future<void> _run(PetAction action) async {
-    if (_busy != null) return;
-    setState(() => _busy = action);
-    try {
-      await (widget.onAction?.call(action) ?? runPetCare(context, ref, action));
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    final care = widget.care;
     return Container(
+      key: const ValueKey('pet-needs'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(petMoodText(care), style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(tr('Cuidarla es estudiar: cada botón abre un ejercicio.'), style: const TextStyle(color: W.muted, fontSize: 13)),
+        Text(tr('Cuidarla es estudiar: háblale o haz tu sesión.'), style: const TextStyle(color: W.muted, fontSize: 13)),
         const SizedBox(height: 6),
         for (final n in PetNeed.values)
           Padding(
@@ -89,57 +69,7 @@ class _PetCarePanelState extends ConsumerState<PetCarePanel> {
               PetHearts(key: ValueKey('hearts-${n.name}'), count: care.of(n), max: care.max, color: petNeedColors[n]!, label: petNeedName(n)),
             ]),
           ),
-        const SizedBox(height: 14),
-        Row(children: [
-          for (final a in PetAction.values) ...[
-            if (a != PetAction.values.first) const SizedBox(width: 8),
-            Expanded(child: _CareButton(action: a, busy: _busy == a, highlight: _wants(care, a), onTap: _busy == null ? () => _run(a) : null)),
-          ],
-        ]),
       ]),
-    );
-  }
-
-  /// El botón que más falta hace ahora se marca (sin obligar a nada).
-  static bool _wants(PetCare c, PetAction a) => switch (a) {
-        PetAction.feed => c.mood == 'hungry',
-        PetAction.play => c.mood == 'bored',
-        PetAction.clean => c.mood == 'messy',
-        PetAction.medicine => c.sick,
-      };
-}
-
-class _CareButton extends StatelessWidget {
-  const _CareButton({required this.action, required this.busy, required this.highlight, this.onTap});
-  final PetAction action;
-  final bool busy, highlight;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: '${petActionName(action)}: ${petActionHint(action)}',
-      child: Material(
-        color: highlight ? const Color(0xFFFFF6C7) : const Color(0xFFF3F5FA),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          key: ValueKey('pet-${action.name}'),
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-            child: ExcludeSemantics(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Opacity(opacity: busy ? 0.4 : 1, child: Text(petActionEmoji(action), style: const TextStyle(fontSize: 24))),
-                const SizedBox(height: 4),
-                FittedBox(child: Text(petActionName(action), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                FittedBox(child: Text(petActionHint(action), style: const TextStyle(color: W.muted, fontSize: 11))),
-              ]),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

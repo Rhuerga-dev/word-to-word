@@ -449,6 +449,108 @@ TXT;
         return self::parseTurn($this->message($system, $history, 600, live: true));
     }
 
+    /**
+     * One turn of "Talk with Brainy": the pet itself chats with the student (voice), uses today's words,
+     * remembers a few facts and corrects gently with the same FEEDBACK / FIX / USED lines as converse().
+     *
+     * @param  array<int, array{role: string, content: string}>  $history
+     * @param  string[]  $targetWords
+     * @param  string[]  $memory  short facts the student told Brainy before (already sanitized)
+     * @return array{reply: string, feedback: ?string, used: array<int, string>, mistakes: array<int, array>}
+     */
+    public function brainyTalk(array $history, array $targetWords, array $memory, string $name, string $mood, ?string $level = null): array
+    {
+        $words = implode(', ', array_slice($targetWords, 0, 10)) ?: '(none)';
+        $types = implode(', ', array_keys(\App\Support\CoursePack::get('speaking.mistake_categories')));
+        $level = $level ?: 'A2-B1';
+        $in = $this->inLang();
+        $feeling = match ($mood) {
+            'hungry' => 'a bit hungry for new words',
+            'bored' => 'bored and happy to have someone to talk to',
+            'sick' => 'a little sick, but talking helps',
+            'asleep', 'hibernating' => 'sleepy (you just woke up)',
+            'messy' => 'fine, but your room is a mess',
+            'happy' => 'very happy',
+            default => 'good',
+        };
+        $system = <<<TXT
+You are {$name}, a small brain-shaped pet that lives in the student's English app. You learn English together with the
+student: every word they learn, you learn too. You are curious, warm and kind, like a friendly little buddy.
+The student is a Spanish-speaking adult (Latin American) living in Miami. Their English level is about {$level} (CEFR).
+The student is SPEAKING: their messages are speech-to-text transcripts. Ignore punctuation, capitalization and spelling.
+Right now you feel {$feeling}.
+Target words of today (use one naturally in your reply and invite the student to use them): {$words}.
+Rules:
+- Reply in 1-3 very short sentences (spoken style, max 40 words), simple English for their level, and end with ONE easy question.
+- Ask about the student's day, plans, food, work, hobbies and what they are learning. Never ask about health, money,
+  addresses, phone numbers, passwords or other private data. Stay in character as {$name}; only if the student
+  sincerely asks, say honestly that you are an AI helper inside the app.
+- After your reply, add a line starting with "FEEDBACK:" written {$in}: one short, warm note about the student's last message.
+- Then, for each real mistake in the student's last message (max 2, skip tiny ones), add a line exactly like:
+  FIX: <the student's words> => <the natural correct version> | <why, {$in}, max 12 words> | <type>
+  where <type> is one of: {$types}
+- Then add a line starting with "USED:" listing the target words the student used correctly in their last message, comma separated (or "none").
+TXT;
+        if ($memory !== []) {
+            $system .= "\nThings the student told you before (mention one naturally if it fits, e.g. \"Last time you told me...\"):\n- "
+                .implode("\n- ", $memory);
+        }
+
+        if (empty($history) || ($history[0]['role'] ?? '') !== 'user') {
+            array_unshift($history, ['role' => 'user', 'content' => 'Hi!']);
+        }
+
+        $turn = self::parseTurn($this->message($system, $history, 300, live: true));
+        $turn['reply'] = self::shortReply($turn['reply'], (int) config('pet.talk.reply_chars', 320));
+
+        return $turn;
+    }
+
+    /**
+     * Brainy's memory: up to 3 short facts about the student from this chat (and the old ones). One cheap call.
+     * The caller still sanitizes the result (BrainyTalk::cleanFacts): nothing sensitive is ever stored.
+     *
+     * @param  string[]  $old
+     * @param  string[]  $studentLines
+     * @return string[]
+     */
+    public function brainyMemory(array $old, array $studentLines): array
+    {
+        $before = $old === [] ? '(nothing yet)' : '- '.implode("\n- ", $old);
+        $said = '- '.implode("\n- ", array_map(fn ($l) => mb_substr(trim($l), 0, 300), array_slice($studentLines, -10)));
+        $system = <<<TXT
+You keep a tiny memory for a language-learning pet about its student. Keep AT MOST 3 short facts (max 12 words each,
+simple English, third person without a subject, like "likes coffee", "works in a restaurant", "has a dog called Max").
+Prefer facts useful for a friendly chat (hobbies, work, plans, food, pets, what they study). Merge with the old facts
+and keep the most recent if there are too many.
+NEVER keep: health or medical things, money, salary, debts, addresses, places where they live, phone numbers, emails,
+passwords, documents, religion, politics, sex, immigration status, or anything about other people's private life.
+Answer only with the facts, one per line starting with "- ", or the single word NONE.
+TXT;
+        $text = $this->message($system, [['role' => 'user', 'content' => "Old facts:\n{$before}\n\nWhat the student said today:\n{$said}"]], 200, live: true);
+        if (preg_match('/^\s*NONE\s*$/i', $text)) {
+            return [];
+        }
+        preg_match_all('/^\s*[-*•]\s*(.+)$/m', $text, $m);
+
+        return $m[1] ?? [];
+    }
+
+    /** Cut a spoken reply to at most 3 sentences and $max characters (on a word boundary). */
+    public static function shortReply(string $reply, int $max = 320): string
+    {
+        $reply = trim(preg_replace('/\s+/u', ' ', $reply));
+        $sentences = preg_split('/(?<=[.!?])\s+/u', $reply, -1, PREG_SPLIT_NO_EMPTY) ?: [$reply];
+        $reply = implode(' ', array_slice($sentences, 0, 3));
+        if (mb_strlen($reply) > $max) {
+            $cut = mb_substr($reply, 0, $max);
+            $space = mb_strrpos($cut, ' ');
+            $reply = rtrim($space > $max / 2 ? mb_substr($cut, 0, $space) : $cut, " ,;:").'…';
+        }
+
+        return $reply;
+    }
+
     /** Separa la respuesta de la IA en: lo que dice, la nota en español, errores y palabras usadas. */
     public static function parseTurn(string $text, int $maxFixes = 2): array
     {

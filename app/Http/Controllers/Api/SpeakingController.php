@@ -49,7 +49,7 @@ class SpeakingController extends Controller
     public function start(Request $request)
     {
         $data = $request->validate([
-            'scenario' => ['required', 'string', Rule::in([...array_keys(\App\Support\CoursePack::get('speaking.scenarios')), 'narrate', 'picture'])],
+            'scenario' => ['required', 'string', Rule::in([...array_keys(\App\Support\CoursePack::get('speaking.scenarios')), 'narrate', 'picture', 'brainy'])],   // brainy = talk with the pet
             'skip' => ['sometimes', 'integer', 'min:0', 'max:100'],   // narración: otro tema
         ]);
         $user = $request->user();

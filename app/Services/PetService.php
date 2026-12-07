@@ -110,6 +110,14 @@ class PetService
         } catch (Throwable $e) {
             report($e);
         }
+        // Talk with Brainy: its opening line and the turns left today (no AI here). Missing columns → no chat.
+        if (isset($state['care'])) {
+            try {
+                $state['talk'] = app(BrainyTalk::class)->info($user, $state['name'], $state['care']['mood']);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
 
         return $state;
     }

@@ -1,16 +1,16 @@
 // Service worker de Word to Word: guarda la "cáscara" de la app para que abra rápido.
 // La API (/api/...) nunca se guarda en caché: siempre va a la red.
-const CACHE = "wtw-shell-v54";
+const CACHE = "wtw-shell-v55";
 const SHELL = [
   "/app/",
   "/app/i18n.js?v=5",
-  "/app/app.js?v=26",
+  "/app/app.js?v=27",
   "/app/handsfree.js?v=2",
   "/app/lab.js?v=1",
   "/app/feedback.js?v=1",
   "/app/account.js?v=1",
   "/app/pet-draw.js?v=1",
-  "/app/pet.js?v=2",
+  "/app/pet.js?v=3",
   "/app/boot.js?v=2",
   "/app/worddrill.js?v=1",
   "/app/speak.js?v=15",

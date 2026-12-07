@@ -20,6 +20,7 @@ import 'package:word_to_word/features/auth/data/user_profile.dart';
 import 'package:word_to_word/features/auth/presentation/auth_controller.dart';
 import 'package:word_to_word/features/pet/data/pet.dart';
 import 'package:word_to_word/features/pet/data/pet_repository.dart';
+import 'package:word_to_word/features/pet/presentation/brainy_room.dart';
 import 'package:word_to_word/features/pet/presentation/pet_actions.dart';
 import 'package:word_to_word/features/pet/presentation/pet_card.dart';
 import 'package:word_to_word/features/pet/presentation/pet_care_panel.dart';
@@ -29,6 +30,7 @@ import 'package:word_to_word/features/pet/presentation/pet_page.dart';
 import 'package:word_to_word/features/pet/presentation/pet_providers.dart';
 import 'package:word_to_word/features/pet/presentation/pet_texts.dart';
 import 'package:word_to_word/features/session/data/session_plan.dart';
+import 'package:word_to_word/features/session/presentation/session_page.dart';
 import 'package:word_to_word/features/today/data/today.dart';
 
 import 'support/test_fonts.dart';
@@ -331,42 +333,45 @@ void main() {
 
     int hearts(WidgetTester tester, PetNeed n) => tester.widget<PetHearts>(find.byKey(ValueKey('hearts-${n.name}'))).count;
 
-    testWidgets('el panel: cómo está, cuatro barras de corazones y cuatro botones', (tester) async {
-      final done = <PetAction>[];
+    testWidgets('el panel: cómo está y cuatro barras de corazones, sin los cuatro botones', (tester) async {
       final care = PetCare.tryParse(_care(food: 1, joy: 3, clean: 0, health: 4, mood: 'hungry'))!;
-      await tester.pumpWidget(wrap(SingleChildScrollView(child: PetCarePanel(care: care, onAction: (a) async => done.add(a)))));
+      await tester.pumpWidget(wrap(SingleChildScrollView(child: PetNeedsCard(care: care))));
 
       expect(find.text('Brainy tiene hambre de palabras.'), findsOneWidget);
       expect([for (final n in PetNeed.values) hearts(tester, n)], [1, 3, 0, 4]);
-      for (final label in ['Comida', 'Ánimo', 'Limpieza', 'Salud', 'Comer', 'Jugar', 'Limpiar', 'Medicina', 'Palabras nuevas', 'Oído']) {
+      for (final label in ['Comida', 'Ánimo', 'Limpieza', 'Salud']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-
-      for (final a in PetAction.values) {
-        await tester.tap(find.byKey(ValueKey('pet-${a.name}')));
-        await tester.pump();
+      for (final label in ['Comer', 'Jugar', 'Limpiar', 'Medicina']) {
+        expect(find.text(label), findsNothing, reason: label);
       }
-      expect(done, PetAction.values);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('mientras abre un ejercicio, los botones no se pueden pulsar dos veces', (tester) async {
-      var calls = 0;
+    testWidgets('un solo enlace «Ejercicios para Brainy» abre lo que más le hace falta, sin pulsarse dos veces', (tester) async {
+      tall(tester);
+      final done = <PetAction>[];
       await tester.pumpWidget(wrap(SingleChildScrollView(
-        child: PetCarePanel(care: _state().care!, onAction: (a) async {
-          calls++;
+        child: BrainyRoom(pet: _state(mood: 'bored'), onExercises: (a) async {
+          done.add(a);
           await Future<void>.delayed(const Duration(seconds: 1));
         }),
       )));
-      await tester.tap(find.byKey(const ValueKey('pet-feed')));
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('pet-play')), warnIfMissed: false);
+      expect(find.text('Ejercicios para Brainy'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pet-exercises')));
       await tester.pump();
-      expect(calls, 1);
+      await tester.tap(find.byKey(const ValueKey('pet-exercises')), warnIfMissed: false);
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.byKey(const ValueKey('pet-play')));
-      await tester.pump(const Duration(seconds: 1));
-      expect(calls, 2);
+      expect(done, [PetAction.play]);
+    });
+
+    test('lo que más le hace falta: medicina, limpiar, jugar o comer', () {
+      expect(petNeededAction(_state(mood: 'sick', sick: true).care!), PetAction.medicine);
+      expect(petNeededAction(_state(mood: 'messy').care!), PetAction.clean);
+      expect(petNeededAction(_state(mood: 'bored').care!), PetAction.play);
+      expect(petNeededAction(_state(mood: 'hungry').care!), PetAction.feed);
+      expect(petNeededAction(_state(mood: 'happy').care!), PetAction.feed);
     });
 
     testWidgets('la pantalla de Brainy enseña los cuidados y su historia', (tester) async {
@@ -375,7 +380,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(PetCarePanel), findsOneWidget);
+      expect(find.byType(PetNeedsCard), findsOneWidget, reason: 'one panel, not two');
       expect(find.text('Brainy quiere jugar.'), findsOneWidget);
       expect(find.text("Let's play!"), findsOneWidget);
       expect(find.text('Su historia'), findsOneWidget);
@@ -392,7 +397,7 @@ void main() {
       tall(tester);
       await tester.pumpWidget(wrap(const PetPage(), pet: PetState.tryParse(_pet())));
       await tester.pump();
-      expect(find.byType(PetCarePanel), findsNothing);
+      expect(find.byType(PetNeedsCard), findsNothing);
       expect(find.byType(PetStory), findsNothing);
       expect(find.byKey(const ValueKey('pet-bubble')), findsNothing);
       expect(find.text('Etapa 2 de 5'), findsOneWidget);
@@ -444,7 +449,7 @@ void main() {
       await launch(tester, mode: false, pet: _state(mood: 'hungry'));
 
       expect(find.byType(PetHome), findsNothing);
-      expect(find.byType(PetCarePanel), findsNothing);
+      expect(find.byType(PetNeedsCard), findsNothing);
       expect(find.text('Empezar la sesión'), findsOneWidget);
       expect(find.text('Tus palabras'), findsOneWidget);
       expect(find.byType(PetCardView), findsOneWidget, reason: 'la tarjeta de Brainy sigue como estaba');
@@ -473,12 +478,17 @@ void main() {
         expect(find.text(tab), findsWidgets, reason: tab);
       }
 
+      expect(find.byType(PetNeedsCard), findsOneWidget, reason: 'one panel, not two');
+      expect(find.text('Comer'), findsNothing, reason: 'no four care buttons any more');
+
+      // «Mi sesión de hoy» starts the session in ONE tap (no «Hoy» in between).
       await tester.tap(find.byKey(const ValueKey('pet-home-session')));
       for (var i = 0; i < 4; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await tester.pump(const Duration(milliseconds: 300));
       }
-      expect(find.text('Empezar la sesión'), findsOneWidget, reason: 'la sesión de siempre, a un toque');
+      expect(find.byType(SessionPage), findsOneWidget, reason: 'the session itself, one tap');
+      expect(find.text('Empezar la sesión'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

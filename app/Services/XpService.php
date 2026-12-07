@@ -15,12 +15,18 @@ class XpService
     public const POINTS = [
         'learn' => 5, 'review' => 3, 'review_again' => 1, 'mistake' => 5, 'mistake_fail' => 1,
         'pronunciation' => 1, 'lab' => 15, 'session' => 10, 'unit' => 50, 'ear' => 2,
+        'brainy_talk' => 2, 'brainy_word' => 1,
     ];
 
     public const DAILY_CAP = [
         'learn' => 250, 'review' => 300, 'review_again' => 50, 'mistake' => 150, 'mistake_fail' => 20,
         'pronunciation' => 60, 'lab' => 60, 'session' => 30, 'speak' => 300, 'unit' => 100, 'ear' => 100,
+        // Talking with Brainy: 6 turns and 4 target words a day give points AND care; more turns are just practice.
+        'brainy_talk' => 12, 'brainy_word' => 4,
     ];
+
+    /** Sources whose pet care follows the XP cap (no XP today = no care), so chatting can't be farmed for hearts. */
+    public const CARE_FOLLOWS_CAP = ['brainy_talk', 'brainy_word'];
 
     public function __construct(private SrsService $srs) {}
 
@@ -31,10 +37,13 @@ class XpService
         if ($points <= 0) {
             return 0;
         }
-        $this->petCare($user, $source, $points);
+        $capped = in_array($source, self::CARE_FOLLOWS_CAP, true);
+        if (! $capped) {
+            $this->petCare($user, $source, $points);
+        }
         $day = $this->srs->today($user)->toDateString();
 
-        return DB::transaction(function () use ($user, $source, $points, $day) {
+        $given = DB::transaction(function () use ($user, $source, $points, $day) {
             $row = DB::table('xp_days')->where('user_id', $user->id)->where('day', $day)->lockForUpdate()->first();
             $by = $row && $row->by_source ? json_decode($row->by_source, true) : [];
             $cap = self::DAILY_CAP[$source] ?? 100;
@@ -55,6 +64,11 @@ class XpService
 
             return $give;
         });
+        if ($capped && $given > 0) {
+            $this->petCare($user, $source, $given);
+        }
+
+        return $given;
     }
 
     /** Lo que da puntos también cuida a Brainy (aunque hoy ya no sume XP). Un fallo aquí nunca rompe los puntos. */

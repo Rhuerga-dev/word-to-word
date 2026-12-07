@@ -53,6 +53,31 @@ class PetRepository {
       return null;
     }
   }
+
+  /// One student turn of "Talk with Brainy" (POST /pet/talk). [messages] ends with the student's line.
+  /// Throws [ApiException] (status 429 = Brainy is tired: daily limit reached).
+  Future<BrainyTurn> talk(List<Map<String, String>> messages, {int? sessionId}) async {
+    final r = asMap(await _api.post('/pet/talk', {'messages': messages, if (sessionId != null) 'session_id': sessionId}));
+    final pet = PetState.tryParse(r['pet']);
+    if (pet != null) unawaited(_cache.write('pet', r['pet']).catchError((Object _) {}));
+    return BrainyTurn(
+      reply: asString(r['reply']),
+      feedback: r['feedback'] is String && (r['feedback'] as String).isNotEmpty ? r['feedback'] as String : null,
+      fixes: [for (final m in asMaps(r['mistakes'])) (asString(m['said']), asString(m['correct']))],
+      left: asInt(r['left']),
+      pet: pet,
+    );
+  }
+}
+
+/// Brainy's answer to one turn: what it says, the gentle correction of the student's line and the pet as it is now.
+class BrainyTurn {
+  const BrainyTurn({required this.reply, this.feedback, this.fixes = const [], this.left = 0, this.pet});
+  final String reply;
+  final String? feedback;
+  final List<(String said, String correct)> fixes;
+  final int left;
+  final PetState? pet;
 }
 
 final petRepositoryProvider = Provider<PetRepository>((ref) => PetRepository(ref.watch(apiProvider), ref.watch(offlineCacheProvider)));
