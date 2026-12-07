@@ -14,6 +14,22 @@ _Última actualización: 2026-12-03 (noche, Azure primero)_
 - Voz (03/12, noche): **Azure otra vez primero** (recurso `w2w-speech` en el plan **F0 gratis**, suscripción Pay-As-You-Go, alerta de gasto de **$1**). Orden de voces: audio ya guardado (de cualquier voz) → Azure → Brainy (`en_male`, local) → Kokoro (si hay `KOKORO_URL`) → voz del teléfono. Oír: Azure (frases cortas) → Whisper local. Nota de pronunciación: solo Azure.
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
+## Verbos irregulares por familias (6-dic-2026, rama `feat/irregular-verbs`, SIN publicar)
+- **Contenido** en `config/verbs.php` (se lee con `CoursePack`; el curso es-en no tiene verbos): 8 familias (nombre, patrón,
+  truco propio en español, frase de diálogo) y 58 verbos (48 en las tablas + 10 solo para el juego), con pasado y participio
+  (inglés de EE. UU.), significado, ejemplo A2–B1 y su traducción. Trampas: bring ≠ «brang» (familia 5), drink ≠ «drought»
+  (familia 2), meet → met sin t extra, «I was born» (bear: borne/born).
+- **API**: `GET /api/verbs` (familias + lista del juego) y `POST /api/verbs/answer` {verb, family, past | heard | audio}.
+  El servidor comprueba la familia y el pasado (escrito, lo que oyó el navegador, o voz puntuada con `PronunciationService`:
+  nota ≥ 60 y sin palabra omitida). Bien → XP de la fuente nueva **`verbs`** (3 puntos, tope 60/día; también da merienda a
+  Brainy). Mal → «base - pasado - participio» entra en **tus palabras** (como «añadir mi palabra»: source personal, repaso
+  mañana, FSRS); si ya estaba, no se toca su calendario. Sin migraciones.
+- **Audio**: el de siempre, `GET /api/tts` (audio guardado → Azure → voz local → voz del teléfono/navegador); no se pregenera.
+- **Web**: Practicar → «Verbos irregulares» (`public/app/verbs.js?v=1`, `today.js?v=11`, caché `wtw-shell-v55`).
+- **App**: Practicar → «Verbos irregulares» (`features/verbs/`, solo Dart, icono ya usado `lightbulb_outline`) → vale un parche de Shorebird.
+- Tests: servidor 407 ✓ (`IrregularVerbsTest`, 17); app 226 ✓ (+2 saltados, `verbs_test.dart`), `flutter analyze` limpio.
+- **Falta / no probado**: no probado en un teléfono ni en el navegador real; publicar (merge a main) y parche de Shorebird.
+
 ## Siguiente tarea de W2W: «Hablar con Brainy» (pedido de un usuario, 3-dic-2026)
 Un usuario preguntó si puede interactuar más con Brainy. Hoy Brainy es una mascota que solo reacciona (comer/jugar/limpiar/medicina) y la práctica de conversación (`POST /api/conversation`) es otra pantalla.
 Reynaldo eligió (3-dic) hacer esto cuando termine el trabajo actual de Brainy (regla: una app a la vez):
