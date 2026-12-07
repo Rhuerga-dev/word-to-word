@@ -18,6 +18,9 @@ _Última actualización: 2026-12-06 (Hablar con Brainy, en main local SIN public
   Shorebird **parche 1 sobre 1.0.15+17**. Ojo: la 1.0.14 de Play NO recibe este parche (la 1.0.15 tiene cambios nativos):
   **falta subir la 1.0.15 (17) a Play**. Agente `w2w` del panel = **claude-haiku-5-5, modo claude** (cuesta por frase; topes
   20/alumno y 600/día). Sin probar con la IA real ni en teléfono.
+- **iPhone con Shorebird desde el 6-dic:** `shorebird release ios --flutter-version=3.47.9 --export-method development`
+  (release **1.0.15+17 iOS**, publicada). Instalar el .app del archivo (`build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app`,
+  zip en iCloud W2W-iPhone.zip). Desde ahora, cambios solo Dart → `shorebird patch --platforms=ios --release-version=1.0.15+17`.
 
 ## Hablar con Brainy (6-dic-2026, **PUBLICADO 6-dic 11:16 pm** con OK de Reynaldo, junto con los verbos)
 Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y estas notas). **Falta el OK de Reynaldo para publicar.**
