@@ -7,6 +7,7 @@ import '../../../core/routing/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../session/data/session_plan.dart';
+import '../../verbs/presentation/verbs_page.dart';
 import '../data/practice_repository.dart';
 import 'practice_providers.dart';
 import '../../../core/l10n/tr.dart';
@@ -55,6 +56,9 @@ class PracticePage extends ConsumerWidget {
           _label(tr('Palabras y sonidos')),
           _tile(Icons.style_outlined, tr('Fichas'), d.cards.isEmpty ? tr('nada pendiente hoy') : tr('{0} para hoy', [d.cards.length]),
               () => context.push(Routes.words)),
+          // Irregular verbs by family (learn + game). Existing icon: a new one would not ship in a Shorebird patch.
+          _tile(Icons.lightbulb_outline, tr('Verbos irregulares'), tr('Por familias: aprende y juega'),
+              () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const VerbsPage()))),
           if (has('sound'))
             _tile(Icons.track_changes, tr('Pronunciación'), '/$ph/ · ${soundWords[ph]!.join(', ')}', () => run(SessionPlan.sound(ph).steps, tr('Sonido'))),
           const SizedBox(height: 14),
