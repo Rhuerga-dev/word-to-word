@@ -14,7 +14,12 @@ _Última actualización: 2026-12-06 (Hablar con Brainy, en main local SIN public
 - Voz (03/12, noche): **Azure otra vez primero** (recurso `w2w-speech` en el plan **F0 gratis**, suscripción Pay-As-You-Go, alerta de gasto de **$1**). Orden de voces: audio ya guardado (de cualquier voz) → Azure → Brainy (`en_male`, local) → Kokoro (si hay `KOKORO_URL`) → voz del teléfono. Oír: Azure (frases cortas) → Whisper local. Nota de pronunciación: solo Azure.
 - **Publicación automática**: cambios en `main` de GitHub → tests → migrar (panel → «Publicación»). La app Android va por parche aparte.
 
-## Hablar con Brainy (6-dic-2026, HECHO en `main` local, **SIN push ni publicar**)
+- **Publicación 6-dic noche:** servidor `c9ae62c` (migración `add_brainy_talk_to_pets` corrida por la publicación automática),
+  Shorebird **parche 1 sobre 1.0.15+17**. Ojo: la 1.0.14 de Play NO recibe este parche (la 1.0.15 tiene cambios nativos):
+  **falta subir la 1.0.15 (17) a Play**. Agente `w2w` del panel = **claude-haiku-5-5, modo claude** (cuesta por frase; topes
+  20/alumno y 600/día). Sin probar con la IA real ni en teléfono.
+
+## Hablar con Brainy (6-dic-2026, **PUBLICADO 6-dic 11:16 pm** con OK de Reynaldo, junto con los verbos)
 Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y estas notas). **Falta el OK de Reynaldo para publicar.**
 - **Servidor**: `POST /api/pet/talk` (`BrainyTalk`, `PetTalkController`, `throttle:12,1`). Brainy habla en su papel (aprendiz curioso y
   amable, pregunta por tu día, usa las palabras de hoy, nivel CEFR, corrige suave con FEEDBACK/FIX/USED; respuesta cortada a 3 frases/320
@@ -40,7 +45,7 @@ Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y 
 - Tests: servidor **408 ✓** (+18: `BrainyTalkTest` 17, `WebAppParityTest` +1); app **232 ✓** (+2 saltados), `flutter analyze` limpio.
 - **No probado**: con la IA de verdad (solo con respuestas falsas en tests), en un teléfono real, en la web del iPhone, ni el Android.
 
-## Verbos irregulares por familias (6-dic-2026, rama `feat/irregular-verbs`, SIN publicar)
+## Verbos irregulares por familias (6-dic-2026, unido a main en `c9ae62c`, **PUBLICADO 6-dic**)
 - **Contenido** en `config/verbs.php` (se lee con `CoursePack`; el curso es-en no tiene verbos): 8 familias (nombre, patrón,
   truco propio en español, frase de diálogo) y 58 verbos (48 en las tablas + 10 solo para el juego), con pasado y participio
   (inglés de EE. UU.), significado, ejemplo A2–B1 y su traducción. Trampas: bring ≠ «brang» (familia 5), drink ≠ «drought»
