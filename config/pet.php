@@ -59,6 +59,7 @@ return [
             'review' => ['food' => 0.25, 'kind' => 'vocab'],        // repaso = merienda
             'review_again' => ['food' => 0.25, 'kind' => 'vocab'],
             'ear' => ['joy' => 0.25, 'kind' => 'ear'],              // jugar a Oído
+            'verbs' => ['food' => 0.25, 'kind' => 'vocab'],         // irregular verbs game = a snack, like a review
             'pronunciation' => ['joy' => 0.25, 'kind' => 'talk'],
             'workshop' => ['cure' => true],                         // taller de un sonido = medicina
             'lab' => ['joy' => 1, 'kind' => 'talk', 'cure' => true],
