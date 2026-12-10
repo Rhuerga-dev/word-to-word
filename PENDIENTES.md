@@ -382,6 +382,10 @@ Hoy la nota de pronunciación solo la da Azure (clave rechazada → «no disponi
 - [ ] Probar en el **iPhone (web en pantalla de inicio)**: Ajustes (curso, tu trabajo, Brainy), el nacimiento de Brainy, Modo Brainy y un
   botón de cuidado; un error para repasar diciendo mal una palabra (mini-taller). Activar «Avisos de Brainy» y ver que llega uno
   cuando tenga hambre (no de noche). Nada de esto se probó en un teléfono real (fluidez del dibujo en Safari incluida).
+- [ ] (9-dic) **Jeremy Sparks (id 114, código «Trabajo») pasado al curso de español** a mano: `COURSE_TESTERS=1,2,114` en el
+  `.env` de producción (copia: `~/backups/w2w-env.bak-20261209`) y `course_id=2`. Se había quedado en inglés porque el curso
+  es-en está apagado y el código de invitación no lleva curso. Falta: que el código de invitación lleve el curso; encender
+  es-en para todos cuando tenga más que 60 palabras; preguntarle a Jeremy qué ve en inglés/roto.
 - [ ] **Probar el curso de español** con la cuenta `test@huergalabs.dev` (o la tuya: eres cuenta de prueba): Ajustes → «Qué aprendes» →
   Spanish for English speakers. Android: abrir 2 veces (parche 29). iPhone: instalar `W2W-iPhone.zip` de iCloud desde la MacBook.
   Apuntar lo que salga en inglés o roto. Antes: **cambiar la contraseña de esa cuenta** (tenía la de fábrica de Laravel) — quitar
