@@ -182,26 +182,42 @@ class PetCare
         DB::table('pets')->where('user_id', $user->id)->delete();
     }
 
-    /** Sube la etapa guardada si creció (nunca baja), apunta la fecha y, en la última, fija su forma adulta. */
+    /**
+     * Sube la etapa guardada si creció (nunca baja), apunta la fecha y, en la última, fija su forma adulta.
+     *
+     * Safe with concurrent requests (the app asks for /pet from several screens at once): the stage is
+     * written with a compare-and-set on the value we read, so a request holding an old row can never
+     * lower `stage_max` or drop a history entry another request just added. If the row changed under us,
+     * we read it again and retry.
+     */
     private function grow(User $user, object $row, int $stage, array $keys, CarbonImmutable $now): object
     {
-        $history = json_decode($row->history ?: '[]', true) ?: [];
-        $values = [];
-        if ($stage > (int) $row->stage_max || $history === []) {
+        for ($try = 0; $try < 3; $try++) {
+            $history = json_decode($row->history ?: '[]', true) ?: [];
+            if ($stage <= (int) $row->stage_max && $history !== []) {
+                break;                                     // nothing new: the stored stage stays as it is
+            }
             $reached = max($stage, (int) $row->stage_max);
             $history[] = ['stage' => $keys[$reached] ?? (string) $reached, 'at' => $this->srs->today($user)->toDateString()];
             $values = ['stage_max' => $reached, 'history' => json_encode($history)];
+            $saved = DB::table('pets')->where('id', $row->id)->where('stage_max', (int) $row->stage_max)
+                // History only changes together with the stage (or on the very first write, from null).
+                ->when($row->history === null, fn ($q) => $q->whereNull('history'))
+                ->update($values + ['updated_at' => $now]);
+            if ($saved) {
+                $row = (object) array_merge((array) $row, $values);
+                break;
+            }
+            $row = DB::table('pets')->where('id', $row->id)->first() ?? $row;   // someone else wrote first
         }
-        $reached = $values['stage_max'] ?? (int) $row->stage_max;
-        if ($reached >= count($keys) - 1 && ! $row->form) {
-            $values['form'] = $this->leaning($row) ?? 'balanced';
+        if ((int) $row->stage_max >= count($keys) - 1 && ! $row->form) {
+            $form = $this->leaning($row) ?? 'balanced';
+            // Only the first request fixes the adult form; later ones keep it.
+            DB::table('pets')->where('id', $row->id)->whereNull('form')->update(['form' => $form, 'updated_at' => $now]);
+            $row = (object) array_merge((array) $row, ['form' => DB::table('pets')->where('id', $row->id)->value('form') ?? $form]);
         }
-        if ($values === []) {
-            return $row;
-        }
-        DB::table('pets')->where('id', $row->id)->update($values + ['updated_at' => $now]);
 
-        return (object) array_merge((array) $row, $values);
+        return $row;
     }
 
     /** Hacia qué forma va según lo que más practica; null = todavía no se sabe. */

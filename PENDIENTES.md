@@ -43,6 +43,17 @@ hispanohablantes), porque el código no traía curso y el curso 2 «Spanish for 
   se registró sigue en en-es: moverlo (como a Jeremy) o que se cambie él si se le añade a `COURSE_TESTERS`.
   No probado en el navegador ni en el teléfono.
 
+## La etapa de Brainy nunca baja (10-dic-2026, rama `pet-never-down`, **sin publicar**)
+Decidido por Reynaldo (10-dic): la etapa del cerebro **nunca baja**, aunque bajen los puntos. Nombres y dibujo igual.
+- Ya existía desde el 18/11 (`pets.stage_max`, migración `2026_11_18_000001_create_pets`, ya en producción): `GET /api/pet` da
+  `stage` = la mayor entre la de los puntos y la guardada; en una etapa conservada la barra (`stage.progress`) queda en 0.
+- **Arreglo nuevo**: dos peticiones a la vez podían escribir una etapa vieja (más baja) o perder una línea de la historia.
+  Ahora `PetCare::grow` guarda con «comparar y escribir» sobre el `stage_max` leído (reintenta si cambió) y la forma adulta
+  solo se fija si estaba vacía. **Sin migraciones**, mismas claves en la respuesta.
+- App (Flutter) y web: **sin cambios** (ya ponen la barra entre 0 y 1 y «Faltan N puntos» nunca es negativo). Sin parche.
+- Tests: `PetNeverDownTest` (4). Servidor **429 ✓** (con un APP_KEY de prueba: las carpetas de desarrollo no tienen .env).
+- **Falta**: OK de Reynaldo → merge a main (se publica solo). No probado en teléfono ni navegador real.
+
 ## Hablar con Brainy (6-dic-2026, **PUBLICADO 6-dic 11:16 pm** con OK de Reynaldo, junto con los verbos)
 Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y estas notas). **Falta el OK de Reynaldo para publicar.**
 - **Servidor**: `POST /api/pet/talk` (`BrainyTalk`, `PetTalkController`, `throttle:12,1`). Brainy habla en su papel (aprendiz curioso y
