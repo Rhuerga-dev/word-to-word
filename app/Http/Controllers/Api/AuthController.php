@@ -56,7 +56,12 @@ class AuthController extends Controller
             if ($inviteId) {
                 $user->forceFill(['invitation_code_id' => $inviteId])->save();
             }
-            if (filled($data['course'] ?? null)) {
+            // The code's course wins over the one picked in the form: the code is the permission, so it works even
+            // if that course is not open yet (e.g. es-en for an English speaker). Without one, the form's choice.
+            $codeCourse = \App\Services\InviteService::courseOf($inviteId);
+            if ($codeCourse) {
+                $user->forceFill(['course_id' => $codeCourse])->save();
+            } elseif (filled($data['course'] ?? null)) {
                 $user->forceFill(['course_id' => \App\Models\Course::where('code', $data['course'])->value('id')])->save();
             }
 

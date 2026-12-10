@@ -12,7 +12,8 @@ use Illuminate\Validation\Rule;
  * Elegir curso: qué idioma aprende el alumno.
  *
  * Solo se ofrecen los cursos activos. Los que aún están apagados (en construcción) solo los ven las
- * cuentas de la lista fija de prueba (config vocab.course_testers). El progreso de cada curso se guarda
+ * cuentas de la lista fija de prueba (config vocab.course_testers) y quien estudia ese curso o entró con un código
+ * de invitación que lo trae. El progreso de cada curso se guarda
  * aparte: cambiar de curso no borra nada.
  */
 class CourseController extends Controller
@@ -34,12 +35,21 @@ class CourseController extends Controller
         return self::payload($user->fresh()) + ['profile' => $user->fresh()->profile()];
     }
 
-    /** Los cursos que este alumno puede elegir. */
+    /**
+     * Los cursos que este alumno puede elegir: the open ones, plus (even if switched off) the one they study now
+     * and the one their invitation code gave them, so they can always switch back to it.
+     */
     public static function available(User $user)
     {
         $tester = in_array((int) $user->id, config('vocab.course_testers', []), true);
+        $own = array_values(array_filter([
+            (int) $user->course_id,
+            \App\Services\InviteService::courseOf($user->invitation_code_id ? (int) $user->invitation_code_id : null),
+        ]));
 
-        return Course::query()->when(! $tester, fn ($q) => $q->where('active', true))->orderBy('id')->get();
+        return Course::query()
+            ->when(! $tester, fn ($q) => $q->where(fn ($q) => $q->where('active', true)->orWhereIn('id', $own)))
+            ->orderBy('id')->get();
     }
 
     public static function payload(User $user): array

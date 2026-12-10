@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-06 (Hablar con Brainy, en main local SIN publicar)_
+_Última actualización: 2026-12-09 (códigos de invitación con curso, rama `invite-course` SIN publicar)_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
@@ -21,6 +21,27 @@ _Última actualización: 2026-12-06 (Hablar con Brainy, en main local SIN public
 - **iPhone con Shorebird desde el 6-dic:** `shorebird release ios --flutter-version=3.47.9 --export-method development`
   (release **1.0.15+17 iOS**, publicada). Instalar el .app del archivo (`build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app`,
   zip en iCloud W2W-iPhone.zip). Desde ahora, cambios solo Dart → `shorebird patch --platforms=ios --release-version=1.0.15+17`.
+
+## Códigos de invitación con curso (9-dic-2026, rama `invite-course`, **SIN fusionar ni publicar**)
+Problema: un compañero de trabajo (habla inglés) se registró con el código «Trabajo» y cayó en el curso 1 (inglés para
+hispanohablantes), porque el código no traía curso y el curso 2 «Spanish for English speakers» (es-en) está apagado.
+- **Migración nueva (aditiva)**: `2026_12_09_000001_add_course_to_invitation_codes` (`invitation_codes.course_id` null, FK a
+  `courses`, se pone en null si se borra el curso). Los códigos viejos quedan en null = como antes. Se corre sola al publicar
+  → hace falta el OK de Reynaldo.
+- **Registro**: si el código trae curso, el alumno entra en ese curso **aunque esté apagado** (el código es el permiso) y gana
+  al curso elegido en el formulario. Sin curso en el código, todo igual (el formulario solo acepta cursos abiertos).
+- **Idioma de la pantalla**: no hizo falta tocar nada: `profile.spanish.ui` ya sigue el `from` del curso (es-en → inglés).
+- **«Qué aprendes»** (`CourseController::available`): además de los abiertos, el alumno ve el curso que estudia ahora y el de
+  su código, aunque estén apagados (puede ir al inglés y volver). Los demás alumnos siguen sin verlo.
+- **Comando**: `php artisan invites create --uses=3 --note="Trabajo" --course=es-en`; `invites list` devuelve también
+  `courses` y cada código su `course`. Curso que no existe → «Ese curso no existe.».
+- **Panel** (rama `invite-course` en huergalabs-admin): Invitaciones → «Nuevo código» → select **Curso** (Ninguno por defecto;
+  los apagados salen con «(aún cerrado)») y columna «Curso» en la tabla. Con una W2W vieja (sin `courses`) el select no sale.
+- **App**: sin cambios (solo servidor): ni parche de Shorebird ni versión nueva.
+- Tests: servidor **431 ✓** (+6, `InviteCourseTest`); panel 700 ✓ (+4 en `AppInvitesTest`).
+- **Falta**: OK para fusionar y publicar (W2W primero, luego el panel); crear el código es-en y mandárselo; el compañero que ya
+  se registró sigue en en-es: moverlo (como a Jeremy) o que se cambie él si se le añade a `COURSE_TESTERS`.
+  No probado en el navegador ni en el teléfono.
 
 ## Hablar con Brainy (6-dic-2026, **PUBLICADO 6-dic 11:16 pm** con OK de Reynaldo, junto con los verbos)
 Pedido de un usuario (3-dic): hablar con Brainy. Commits `29110e2` (+ arreglo y estas notas). **Falta el OK de Reynaldo para publicar.**
