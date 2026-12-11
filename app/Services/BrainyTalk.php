@@ -53,12 +53,19 @@ class BrainyTalk
     /** What the app needs before the first turn: Brainy's opening line and how many turns are left today. */
     public function info(User $user, string $name, string $mood): array
     {
-        return ['opener' => self::opener($name, $mood), 'left' => $this->left($user), 'limit' => (int) config('pet.talk.daily_turns')];
+        $taught = BrainyTeach::splitTaught($this->care->row($user)->taught ?? null);
+
+        return ['opener' => self::opener($name, $mood, $taught[0] ?? null), 'left' => $this->left($user), 'limit' => (int) config('pet.talk.daily_turns')];
     }
 
     /** Brainy's first line (no AI): short, easy English, by its mood and its name. */
-    public static function opener(string $name, string $mood): string
+    public static function opener(string $name, string $mood, ?string $taught = null): string
     {
+        // Brainy uses the last word the student taught it (6b), when it is in a good mood to chat.
+        if ($taught !== null && in_array($mood, ['ok', 'happy', 'bored', 'hungry', 'messy'], true)) {
+            return "Hi! It's {$name}. You taught me the word \"{$taught}\", and now I use it! How is your day going?";
+        }
+
         return match ($mood) {
             'hungry' => "Hi! It's {$name}. I'm a little hungry for new words. What did you do today?",
             'bored' => "Hi, it's {$name}! I was so bored. Let's talk! How is your day?",
@@ -87,10 +94,12 @@ class BrainyTalk
         $state = $this->pet->state($user);
         $row = $this->care->row($user);
         $memory = self::splitFacts($row->memory ?? null);
-        $targets = $this->targets($user);
+        $taught = BrainyTeach::splitTaught($row->taught ?? null);
+        // Words the student taught Brainy (6b) go first: Brainy is proud to use them.
+        $targets = array_values(array_unique(array_merge($taught, $this->targets($user))));
 
         $out = $this->claude->explainIn(app(SpanishService::class)->coachLang($user))
-            ->brainyTalk($messages, $targets, $memory, $state['name'], $state['care']['mood'] ?? 'ok', $user->cefr_level);
+            ->brainyTalk($messages, $targets, $memory, $state['name'], $state['care']['mood'] ?? 'ok', $user->cefr_level, $taught);
 
         $this->count($user, $day);
 

@@ -92,6 +92,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/pet/name', [\App\Http\Controllers\Api\PetController::class, 'rename'])->middleware('throttle:10,1');
     // Talk with Brainy: per-student and global daily caps live in BrainyTalk (config pet.talk).
     Route::post('/pet/talk', \App\Http\Controllers\Api\PetTalkController::class)->middleware('throttle:12,1');
+    // Teach Brainy a word (6b): the answer is an FSRS review; audio only to the local Whisper.
+    Route::get('/pet/teach', [\App\Http\Controllers\Api\PetTeachController::class, 'show'])->middleware('throttle:60,1');
+    Route::post('/pet/teach', [\App\Http\Controllers\Api\PetTeachController::class, 'answer'])->middleware('throttle:20,1');
+    // «Olvidar todo»: Brainy forgets what the student told it and the words they taught it.
+    Route::delete('/pet/memory', [\App\Http\Controllers\Api\PetTeachController::class, 'forget'])->middleware('throttle:10,1');
     Route::post('/pet/{action}', [\App\Http\Controllers\Api\PetController::class, 'act'])
         ->whereIn('action', ['feed', 'play', 'clean', 'medicine'])->middleware('throttle:30,1');
     // Experimentos A/B: la app informa del modo real en uso (lista fija de experimentos).

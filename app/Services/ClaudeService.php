@@ -458,7 +458,7 @@ TXT;
      * @param  string[]  $memory  short facts the student told Brainy before (already sanitized)
      * @return array{reply: string, feedback: ?string, used: array<int, string>, mistakes: array<int, array>}
      */
-    public function brainyTalk(array $history, array $targetWords, array $memory, string $name, string $mood, ?string $level = null): array
+    public function brainyTalk(array $history, array $targetWords, array $memory, string $name, string $mood, ?string $level = null, array $taught = []): array
     {
         $words = implode(', ', array_slice($targetWords, 0, 10)) ?: '(none)';
         $types = implode(', ', array_keys(\App\Support\CoursePack::get('speaking.mistake_categories')));
@@ -496,6 +496,11 @@ TXT;
                 .implode("\n- ", $memory);
         }
 
+        if ($taught !== []) {
+            $system .= "\nWords the student taught you (you are proud of them: use one naturally when it fits): "
+                .implode(', ', array_slice($taught, 0, 5));
+        }
+
         if (empty($history) || ($history[0]['role'] ?? '') !== 'user') {
             array_unshift($history, ['role' => 'user', 'content' => 'Hi!']);
         }
@@ -504,6 +509,32 @@ TXT;
         $turn['reply'] = self::shortReply($turn['reply'], (int) config('pet.talk.reply_chars', 320));
 
         return $turn;
+    }
+
+    /**
+     * "Teach Brainy a word": does the student's spoken explanation show they know what the word means?
+     * One short call (≈250 tokens in, a few out). Returns right · partly · wrong.
+     *
+     * @throws RuntimeException when the gateway fails or the answer can't be read (the caller falls back to keywords).
+     */
+    public function gradeDefinition(string $word, string $definition, string $answer, ?string $level = null): string
+    {
+        $level = $level ?: 'A2-B1';
+        $system = <<<TXT
+You check if a Spanish-speaking adult learner of English (level {$level}, CEFR) knows what an English word means.
+They were asked "What does '{$word}' mean?" and explained it SPEAKING: the answer is a speech-to-text transcript,
+so ignore grammar, punctuation, spelling and small speech-to-text errors. Judge ONLY the meaning.
+A correct explanation, a good synonym, or an example sentence that clearly shows the meaning are all RIGHT.
+Only the Spanish translation (no English explanation), or a vague but not wrong idea, is PARTLY.
+A different meaning, "I don't know", or something unrelated is WRONG.
+Answer with exactly one word: RIGHT, PARTLY or WRONG.
+TXT;
+        $message = "Word: {$word}\nMeaning: {$definition}\nStudent's answer: ".mb_substr(trim($answer), 0, 400);
+        $text = strtoupper($this->message($system, [['role' => 'user', 'content' => $message]], 10, live: true));
+        if (preg_match('/\b(RIGHT|PARTLY|WRONG)\b/', $text, $m)) {
+            return strtolower($m[1]);
+        }
+        throw new RuntimeException('Respuesta rara al calificar la definición');
     }
 
     /**

@@ -119,6 +119,19 @@ class PetService
             }
         }
 
+        // Teach Brainy a word (6b): how many due words it can ask about, and what it remembers of the student
+        // (shown in Settings, erased with «Olvidar todo»). Missing columns → nothing of this, the rest as before.
+        if (isset($state['care'])) {
+            try {
+                $teach = app(BrainyTeach::class);
+                $row = $this->care->row($user);
+                $state['teach'] = ['due' => $teach->dueCount($user), 'available' => $teach->supported()];
+                $state['memory'] = ['facts' => BrainyTalk::splitFacts($row->memory ?? null), 'taught' => BrainyTeach::splitTaught($row->taught ?? null)];
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
         return $state;
     }
 

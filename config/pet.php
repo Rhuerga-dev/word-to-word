@@ -89,4 +89,17 @@ return [
         'memory_facts' => 3,        // facts it remembers about the student
         'memory_fact_chars' => 90,
     ],
+
+    /*
+     | "Teach Brainy a word" (6b): Brainy asks what a word due for review means; the student explains it speaking English.
+     | The answer counts as an FSRS review. Grading: the AI through the panel gateway (capped per student and per day
+     | for the whole app); past the caps, or if the AI is down, a free keyword check against the word's definitions.
+     | Audio is only transcribed by the local Whisper (never sent to a third party).
+     */
+    'teach' => [
+        'daily_ai' => (int) env('W2W_TEACH_DAILY_AI', 30),            // AI-graded answers per student per day
+        'global_daily_ai' => (int) env('W2W_TEACH_GLOBAL_DAILY_AI', 600), // all students together
+        'taught_keep' => 5,          // words Brainy remembers you taught it (newest first)
+        'max_answer_chars' => 400,
+    ],
 ];
