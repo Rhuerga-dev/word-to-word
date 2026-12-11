@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-09 (códigos de invitación con curso, rama `invite-course` SIN publicar)_
+_Última actualización: 2026-12-10 (6b «Enséñale una palabra», rama `pet-6b` SIN publicar)_
 
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
@@ -21,6 +21,37 @@ _Última actualización: 2026-12-09 (códigos de invitación con curso, rama `in
 - **iPhone con Shorebird desde el 6-dic:** `shorebird release ios --flutter-version=3.47.9 --export-method development`
   (release **1.0.15+17 iOS**, publicada). Instalar el .app del archivo (`build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app`,
   zip en iCloud W2W-iPhone.zip). Desde ahora, cambios solo Dart → `shorebird patch --platforms=ios --release-version=1.0.15+17`.
+
+## 6b · «Enséñale una palabra» (10-dic-2026, rama `pet-6b`, **SIN fusionar ni publicar**)
+Aprobado por Reynaldo. Brainy pregunta por una palabra que toca repasar («What does "borrow" mean?»), lo dice en voz alta y
+escucha solo (manos libres; tocar el micro termina). Lo que explicas **cuenta como el repaso FSRS** de esa palabra.
+- **Servidor**: `GET /api/pet/teach` (siguiente palabra vencida; las ya contestadas hoy van al final), `POST /api/pet/teach`
+  {word_id, audio | text}, `DELETE /api/pet/memory` («Olvidar todo»). Solo palabras propias y **vencidas hoy** (una segunda
+  respuesta da 422: no se puede farmear). Silencio = no cuenta. `GET /pet` trae `teach {due, available}` y `memory {facts, taught}`.
+- **Audio**: solo el **Whisper local** (`PronunciationService::whisper`); nunca Azure ni el navegador. Whisper caído → 503
+  «Brainy no puede oírte ahora».
+- **Nota**: la IA por la pasarela del panel (`ClaudeService::gradeDefinition`, agente `w2w` = Haiku 5.5 según las notas):
+  RIGHT → `good`, PARTLY → `hard`, WRONG → `again` (+ XP `review`/`review_again`, que ya da merienda a Brainy). Topes:
+  `W2W_TEACH_DAILY_AI` (30/alumno/día) y `W2W_TEACH_GLOBAL_DAILY_AI` (600/día). **Coste**: ~350 tokens de entrada + 1-2 de
+  salida ≈ **$0,00004 por respuesta** (más las instrucciones fijas del agente en el panel); como mucho ~$0,001/alumno/día y
+  ~$0,03/día para toda la app. Pasado el tope o si la IA falla → **comprobación gratis por palabras clave** (palabras en común
+  con `definition`, `definition_easy` y `gloss`; decir la traducción en español = «partly»).
+- **Mal** → Brainy «no lo entendió» y enseña la definición fácil (`definition_easy`) y la traducción. **Bien** → Brainy prueba la
+  palabra con la frase de ejemplo, y la palabra entra en `pets.taught` (últimas 5): la usa en su saludo («You taught me the
+  word "borrow"…») y en la charla (va primera en las palabras del día y el prompt de `brainyTalk` la menciona).
+- **Solo curso en-es** (inglés). En es-en no sale el botón y la API da 404 (las preguntas y la nota están en inglés).
+- **Migración nueva (aditiva)**: `2026_12_10_000001_add_teach_to_pets` (`taught` TEXT null, `teach_day` DATE null, `teach_ai`).
+  Se corre sola al publicar → **hace falta el OK de Reynaldo**.
+- **App (solo Dart, sin iconos ni imágenes nuevas)**: en **Modo Brainy** (`PetHome`) un botón «Enséñale una palabra (N)» solo si
+  hay palabras vencidas; abre `BrainyTeachPage` (`features/pet/presentation/brainy_teach.dart`). Con el Modo Brainy apagado no
+  cambia nada. Ajustes → Brainy: tarjeta «Lo que Brainy recuerda de ti» + «Olvidar todo» (solo sale si recuerda algo).
+- **Web**: lo mismo en `pet.js` (v4, caché `wtw-shell-v57`): botón en Modo Brainy, solo graba WAV (no usa el reconocimiento del
+  navegador), y «Olvidar todo» en Ajustes.
+- Tests: servidor **452 ✓** (+16 `BrainyTeachTest`, +1 `WebAppParityTest`); app **247 ✓** (+10 `brainy_teach_test.dart`, +2
+  saltados), `flutter analyze` limpio (en el iMac, copia temporal).
+- **Falta**: OK de Reynaldo → merge a main (publica y migra solo); parche de Shorebird
+  (`shorebird patch android --release-version=1.0.15+17` y `--platforms=ios`, con `--dry-run` antes); reinstalar en el iPhone.
+  **No probado**: con la IA de verdad ni con el Whisper de verdad (solo respuestas falsas), en teléfono, ni en el navegador real.
 
 ## Códigos de invitación con curso (9-dic-2026, rama `invite-course`, **SIN fusionar ni publicar**)
 Problema: un compañero de trabajo (habla inglés) se registró con el código «Trabajo» y cayó en el curso 1 (inglés para
