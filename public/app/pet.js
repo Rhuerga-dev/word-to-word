@@ -8,10 +8,13 @@
    API: GET /pet, PUT /pet/name {name|null}, PUT /pet/color {color|null}, POST /pet/{feed|play|clean|medicine} → {go},
         POST /pet/talk {messages, session_id} → {reply, feedback, mistakes, left, pet} (429 = Brainy cansado),
         POST /experiments/brainy {mode, changed, opened?} (solo si el servidor propone un modo: brainy_default de /me).
+   - Enséñale una palabra (6b, solo en Modo Brainy): GET /pet/teach → {word}, POST /pet/teach {word_id, audio}
+        → {heard, result, understood, say, word{definition, translation}, next, pet}. El audio solo lo oye el Whisper
+        del servidor (nunca el reconocimiento del navegador). DELETE /pet/memory = «Olvidar todo» (Ajustes).
    Sin atributos de evento en el HTML (CSP): los botones llevan data-pet="…" y aquí se escuchan. */
 "use strict";
 const pet = { data: null, loaded: false, thanks: null, figs: [], birth: null, busy: null, msg: "", sent: null, naming: false,
-  talk: { msgs: [], busy: "", session: null, status: "", left: null } };
+  talk: { msgs: [], busy: "", session: null, status: "", left: null }, teach: null, homeEl: null };
 
 // ---------- textos (los mismos que la app) ----------
 const PET_STAGE = { spark: "Chispa", sprout: "Brote", curious: "Aprendiz", chatty: "Voz", wise: "Mente brillante" };
@@ -179,6 +182,7 @@ async function petTalk() {
 }
 /** Al salir de la pantalla: se cierra la charla (cuenta como minutos hablados) y la próxima empieza de cero. */
 function petTalkLeave() {
+  petTeachEnd(false);
   const t = pet.talk;
   if (t.busy === "listen" && typeof stopRecording === "function") stopRecording();
   if (t.session && t.msgs.length) api(`/speaking/sessions/${t.session}/finish`, { method: "POST" }).catch(() => {});
@@ -199,14 +203,91 @@ function petTodayCard() {
 function petHomeRender(el) {
   if (!petModeOn() || !petCare() || td.classic) return false;
   const p = pet.data;
+  pet.homeEl = el;
+  if (pet.teach) { el.innerHTML = `<div class="pet-home">${petTeachHTML()}</div>`; petMountAll(el); return true; }
+  const due = p.teach && p.teach.available ? p.teach.due || 0 : 0;
   el.innerHTML = `<div class="pet-home">
     <p class="note pet-title">${esc(p.name)} · ${esc(petStageName(p.stage.key))}</p>
     ${petRoom(220)}
+    ${due > 0 ? `<button type="button" class="pet-teach-go" data-pet="teach">Enséñale una palabra (${due})</button>` : ""}
     <button type="button" class="td-go pet-session" data-pet="session">Mi sesión de hoy</button>
     <button type="button" class="linkish" data-pet="classic">Ver Hoy completo</button>
     <button type="button" class="linkish" data-pet="open">Ver su cerebro y su historia</button></div>`;
   petMountAll(el);
   return true;
+}
+
+// ---------- Enséñale una palabra (6b) ----------
+/** Brainy pregunta (en voz alta) qué significa una palabra que toca repasar, escucha sola y el servidor califica.
+    Esa respuesta ES el repaso de la palabra. Mal → «no lo entendió» y la definición fácil. */
+function petTeachHTML() {
+  const t = pet.teach, r = t.result, w = t.word;
+  const says = t.busy === "load" ? null : !w ? (t.taught ? "Thank you! I learned a lot today." : "I know all my words for today. Thank you!") : r ? r.say : w.question;
+  const status = { load: "Preparando…", ask: "Brainy te pregunta…", listen: "Te escucho… toca otra vez para terminar", check: "Brainy está pensando…", speak: "" }[t.busy]
+    ?? (t.status || (!w ? "No quedan palabras por repasar ahora. ¡Bien hecho!" : r ? (r.understood ? "¡Brainy lo entendió!" : "Brainy no lo entendió.") : "Toca el micro y explícale la palabra en inglés."));
+  const canMic = w && !r && (t.busy === "" || t.busy === "listen");
+  return `<p class="note pet-title">Enséñale una palabra</p>
+    <div class="pet-talk-say" lang="en" aria-live="polite">${says == null ? `<span class="pet-dots" role="img" aria-label="Brainy está pensando"><i></i><i></i><i></i></span>` : esc(says)}</div>
+    <div class="pet-stage">${petFig(180)}</div>
+    ${w ? `<h2 class="pet-teach-word" lang="en">${esc(w.word)}</h2>` : ""}
+    <div class="pet-talk">${w && !r ? `<button type="button" class="pet-mic${t.busy === "listen" ? " on" : ""}" data-pet="teach-mic"${canMic ? "" : " disabled"}
+      aria-label="${t.busy === "listen" ? "Terminar de hablar" : "Explicarle la palabra"}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ""}
+    <p class="note pet-c" aria-live="polite">${esc(status)}</p></div>
+    ${r ? `<div class="pet-msg me"><small class="note">Dijiste:</small><span lang="en">${esc(r.heard)}</span>
+      ${!r.understood && r.word && r.word.definition ? `<small class="note">Qué significa:</small><b lang="en">${esc(r.word.definition)}</b>${r.word.translation ? `<small class="note">${esc(r.word.translation)}</small>` : ""}` : ""}</div>
+      <button type="button" class="td-go" data-pet="teach-next"${t.busy ? " disabled" : ""}>${r.next ? "Otra palabra" : "Terminar"}</button>` : ""}
+    ${!w && !t.busy ? `<button type="button" class="td-go" data-pet="teach-end">Volver con Brainy</button>` : ""}
+    ${w && !r ? `<button type="button" class="linkish" data-pet="teach-end">Volver con Brainy</button>` : ""}`;
+}
+function petTeachRender() { if (pet.homeEl && document.body.contains(pet.homeEl)) petHomeRender(pet.homeEl); }
+async function petTeachStart() {
+  unlockAudio();
+  pet.teach = { word: null, result: null, busy: "load", status: "", taught: 0 };
+  petTeachRender();
+  let w = null;
+  try { w = (await api("/pet/teach")).word || null; } catch (e) { pet.teach.status = e.message; }
+  await petTeachAsk(w);
+}
+async function petTeachAsk(w) {
+  const t = pet.teach; if (!t) return;
+  t.word = w; t.result = null; t.status = ""; t.busy = w ? "ask" : ""; petTeachRender();
+  if (!w) return;
+  try { await petSayAloud(w.question); } catch (e) {}
+  if (pet.teach !== t) return;
+  await petTeachListen();
+}
+async function petTeachListen() {
+  const t = pet.teach; if (!t || !t.word) return;
+  t.busy = "listen"; t.status = ""; petTeachRender();
+  try {
+    const wav = await recordWav(30000, null, 2.0);
+    if (pet.teach !== t) return;
+    if (!wav.heard) { t.busy = ""; t.status = "No te oí. Toca el micro y explícale la palabra."; return petTeachRender(); }
+    t.busy = "check"; petTeachRender();
+    const fd = new FormData(); fd.append("word_id", String(t.word.id)); fd.append("audio", wav, "voz.wav");
+    let r;
+    try { r = await api("/pet/teach", { method: "POST", body: fd }); }
+    catch (e) { if (e.status === 422) { t.busy = ""; return petTeachStart(); } throw e; }
+    if (pet.teach !== t) return;
+    if (r.silent) { t.busy = ""; t.status = "No te entendí. Prueba otra vez."; return petTeachRender(); }
+    t.result = r; t.taught++;
+    if (r.pet && r.pet.stage) { pet.data = r.pet; petRefreshFigs(); }
+    t.busy = "speak"; petTeachRender();
+    await petSayAloud(r.say);
+  } catch (e) { t.status = e.message; }
+  if (pet.teach === t) { t.busy = ""; petTeachRender(); }
+}
+function petTeachMic() {
+  const t = pet.teach; if (!t) return;
+  if (t.busy === "listen") { if (typeof stopRecording === "function") stopRecording(); return; }
+  if (!t.busy && t.word && !t.result) { unlockAudio(); petTeachListen(); }
+}
+/** Salir del ejercicio (o de la pantalla): se para el micro y Brainy vuelve a su sitio. */
+function petTeachEnd(redraw = true) {
+  const t = pet.teach; if (!t) return;
+  if (t.busy === "listen" && typeof stopRecording === "function") stopRecording();
+  pet.teach = null;
+  if (redraw) { petTeachRender(); petLoad().then(petRerender).catch(() => {}); }
 }
 
 // ---------- pantalla de Brainy ----------
@@ -377,6 +458,7 @@ async function petSettingsRender() {
       <div class="row"><button type="button" class="primary" data-pet="name-save">Guardar</button><button type="button" data-pet="name-cancel">Cancelar</button></div>`
     : `<div class="row"><button type="button" data-pet="name-edit">Nombre de tu mascota: <b>${esc(p.name)}</b></button></div>`}
     <span>Color de tu mascota</span>${petSwatches(p.color, "set-color")}
+    ${petMemoryHTML(p)}
     ${pet.msg ? `<p class="note" aria-live="polite">${esc(pet.msg)}</p>` : ""}`;
   $("petModeOn").onchange = async e => {
     petSetMode(e.target.checked); td.classic = false;
@@ -385,6 +467,20 @@ async function petSettingsRender() {
     petSettingsRender();
   };
   if ($("petAlertsOn")) $("petAlertsOn").onchange = e => petSetAlerts(e.target.checked);
+}
+/** Lo que Brainy recuerda de ti (charla y palabras que le enseñaste) y «Olvidar todo». Sin recuerdos, no sale. */
+function petMemoryHTML(p) {
+  const m = p.memory; if (!m || (!(m.facts || []).length && !(m.taught || []).length)) return "";
+  return `<div class="pet-panel"><b>Lo que Brainy recuerda de ti</b>
+    ${(m.facts || []).map(f => `<span lang="en">• ${esc(f)}</span>`).join("")}
+    ${(m.taught || []).length ? `<span>Palabras que le enseñaste: <b lang="en">${esc(m.taught.join(", "))}</b></span>` : ""}
+    <div class="row"><button type="button" data-pet="forget">Olvidar todo</button></div></div>`;
+}
+async function petForget() {
+  if (!confirm("¿Olvidar todo? Brainy olvidará lo que le contaste y las palabras que le enseñaste. Tu progreso y tus palabras no cambian.")) return;
+  try { const j = await api("/pet/memory", { method: "DELETE" }); if (j && j.stage) pet.data = j; pet.msg = "Listo: Brainy lo olvidó todo."; }
+  catch (e) { pet.msg = e.message; }
+  petSettingsRender();
 }
 /** Avisos de Brainy en la web: los manda el servidor por notificación (hace falta el permiso del navegador). */
 async function petSetAlerts(on) {
@@ -415,6 +511,11 @@ document.addEventListener("click", e => {
   else if (k === "classic") { td.classic = true; tdRender(); }
   else if (k === "session") { unlockAudio(); sessStart(); }   // «Mi sesión de hoy» empieza con un solo toque
   else if (k === "talk") petTalk();
+  else if (k === "teach") petTeachStart();
+  else if (k === "teach-mic") petTeachMic();
+  else if (k === "teach-next") { if (pet.teach && pet.teach.result) petTeachAsk(pet.teach.result.next || null); }
+  else if (k === "teach-end") petTeachEnd();
+  else if (k === "forget") petForget();
   else if (k === "act") { unlockAudio(); petAct(b.dataset.act); }
   else if (k === "birth-name") petBirthName(false);
   else if (k === "birth-later") petBirthName(true);

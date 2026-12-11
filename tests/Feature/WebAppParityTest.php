@@ -87,6 +87,19 @@ class WebAppParityTest extends TestCase
         $this->assertStringContainsString('petTalkLeave()', $this->file('app.js'));
     }
 
+    public function test_ensenale_una_palabra_y_olvidar_todo_estan_en_la_web(): void
+    {
+        $js = $this->file('pet.js');
+        foreach (['"/pet/teach"', 'data-pet="teach"', 'fd.append("word_id"', '"/pet/memory", { method: "DELETE" }', 'data-pet="forget"', 'Olvidar todo', 'Enséñale una palabra'] as $needle) {
+            $this->assertStringContainsString($needle, $js);
+        }
+        // The answer is only heard by the server's Whisper: never the browser's speech recognition.
+        $teach = substr($js, strpos($js, 'async function petTeachListen'), 1500);
+        $this->assertStringNotContainsString('browserListen', $teach);
+        $this->assertStringContainsString('/app/pet.js?v=4', $this->file('index.html'));
+        $this->assertStringContainsString('/app/pet.js?v=4', $this->file('sw.js'));
+    }
+
     public function test_los_colores_de_brainy_son_los_del_servidor(): void
     {
         preg_match_all("/^\\s*\\['([a-z]+)', '/m", $this->file('pet-draw.js'), $m);

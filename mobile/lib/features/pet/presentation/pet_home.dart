@@ -9,6 +9,7 @@ import '../../session/data/session_plan.dart';
 import '../../today/presentation/today_providers.dart';
 import '../data/pet.dart';
 import 'brainy_room.dart';
+import 'brainy_teach.dart';
 import 'pet_texts.dart';
 
 /// «Modo Brainy»: the main screen is the pet. Talk with it, see its hearts, and start the daily session in one tap.
@@ -45,6 +46,16 @@ class PetHome extends ConsumerWidget {
           Text('${pet.name} · ${petStageName(pet)}', textAlign: TextAlign.center, style: const TextStyle(color: W.muted)),
           const SizedBox(height: 6),
           BrainyRoom(pet: pet, size: 210, onExercises: onExercises),
+          // «Enséñale una palabra» (6b): only when Brainy has a due word to ask about (only in Modo Brainy).
+          if (pet.teach?.canAsk ?? false) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              key: const ValueKey('pet-home-teach'),
+              style: OutlinedButton.styleFrom(shape: const StadiumBorder(), minimumSize: const Size.fromHeight(48)),
+              onPressed: () => openBrainyTeach(context, ref, pet),
+              child: Text(tr('Enséñale una palabra ({0})', [pet.teach!.due])),
+            ),
+          ],
           const SizedBox(height: 10),
           FilledButton(
             key: const ValueKey('pet-home-session'),

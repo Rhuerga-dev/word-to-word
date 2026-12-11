@@ -130,6 +130,38 @@ class PetTalkInfo {
   }
 }
 
+/// «Enséñale una palabra» (GET /api/pet → `teach`): how many due words Brainy can ask about now.
+/// null with an older server (or a course without it): then the button does not show.
+class PetTeachInfo {
+  const PetTeachInfo({this.due = 0, this.available = false});
+  final int due;
+  final bool available;
+
+  bool get canAsk => available && due > 0;
+
+  static PetTeachInfo? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final j = asMap(json);
+    return PetTeachInfo(due: asInt(j['due']), available: j['available'] == true);
+  }
+}
+
+/// What Brainy remembers about the student (GET /api/pet → `memory`): short facts from the chat and the words
+/// they taught it. Shown in Settings and erased with «Olvidar todo». null with an older server.
+class PetMemory {
+  const PetMemory({this.facts = const [], this.taught = const []});
+  final List<String> facts, taught;
+
+  bool get isEmpty => facts.isEmpty && taught.isEmpty;
+
+  static PetMemory? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final j = asMap(json);
+    List<String> list(Object? v) => [for (final x in (v is List ? v : const [])) if (x is String && x.trim().isNotEmpty) x.trim()];
+    return PetMemory(facts: list(j['facts']), taught: list(j['taught']));
+  }
+}
+
 /// El estado de la mascota (GET /api/pet). Lo calcula el servidor con lo que ya aprendiste.
 class PetState {
   const PetState({
@@ -146,6 +178,8 @@ class PetState {
     this.skills = const {},
     this.care,
     this.talk,
+    this.teach,
+    this.memory,
   });
 
   final String name;
@@ -177,6 +211,12 @@ class PetState {
   /// The chat with Brainy (opening line, turns left today); null = this server has no chat.
   final PetTalkInfo? talk;
 
+  /// «Enséñale una palabra»: due words it can ask about; null = this server has no such exercise.
+  final PetTeachInfo? teach;
+
+  /// What Brainy remembers about the student; null = this server does not say.
+  final PetMemory? memory;
+
   /// La misma mascota con otro nombre o color (para verla cambiar al momento, antes de que responda el servidor).
   PetState copyWith({String? name, bool? named, String? color, bool keepColor = true}) => PetState(
         name: name ?? this.name,
@@ -192,6 +232,8 @@ class PetState {
         skills: skills,
         care: care,
         talk: talk,
+        teach: teach,
+        memory: memory,
       );
 
   PetSkill skill(PetRegion r) => skills[r] ?? const PetSkill();
@@ -218,6 +260,8 @@ class PetState {
       skills: {for (final r in PetRegion.values) r: PetSkill.fromJson(asMap(regions[r.name]))},
       care: PetCare.tryParse(j['care']),
       talk: PetTalkInfo.tryParse(j['talk']),
+      teach: PetTeachInfo.tryParse(j['teach']),
+      memory: PetMemory.tryParse(j['memory']),
     );
   }
 }

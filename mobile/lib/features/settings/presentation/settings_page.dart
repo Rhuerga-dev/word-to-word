@@ -17,6 +17,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/profession_picker.dart';
 import '../../feedback/presentation/suggestion_dialog.dart';
 import 'course_card.dart';
+import '../../pet/data/pet_repository.dart';
 import '../../pet/presentation/pet_birth.dart';
 import '../../pet/presentation/pet_cloud.dart';
 import '../../pet/presentation/pet_providers.dart';
@@ -50,6 +51,7 @@ class SettingsPage extends ConsumerWidget {
       const _BrainyModeCard(),
       const _PetNameCard(),
       const _PetColorCard(),
+      const _PetMemoryCard(),
       if (Platform.isAndroid) ...[
         _h(tr('Audífonos')),
         const HeadsetMicCard(),
@@ -514,6 +516,67 @@ class _PetColorCard extends ConsumerWidget {
         leading: Container(width: 28, height: 28, decoration: BoxDecoration(shape: BoxShape.circle, color: BrainyColors.of(pet.color))),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => showDialog<void>(context: context, builder: (_) => PetColorDialog(pet: pet)),
+      ),
+    );
+  }
+}
+
+/// What Brainy remembers about the student (facts from the chat, words they taught it) and «Olvidar todo».
+/// Only shows when it remembers something (so nothing changes for whoever never talked to it or taught it).
+class _PetMemoryCard extends ConsumerStatefulWidget {
+  const _PetMemoryCard();
+
+  @override
+  ConsumerState<_PetMemoryCard> createState() => _PetMemoryCardState();
+}
+
+class _PetMemoryCardState extends ConsumerState<_PetMemoryCard> {
+  bool _busy = false;
+
+  Future<void> _forget() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('¿Olvidar todo?')),
+        content: Text(tr('Brainy olvidará lo que le contaste y las palabras que le enseñaste. Tu progreso y tus palabras no cambian.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancelar'))),
+          FilledButton(key: const ValueKey('pet-forget-ok'), onPressed: () => Navigator.pop(c, true), child: Text(tr('Olvidar todo'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(petRepositoryProvider).forgetMemory();
+      ref.invalidate(petProvider);
+      messenger?.showSnackBar(SnackBar(content: Text(tr('Listo: Brainy lo olvidó todo.'))));
+    } catch (e) {
+      messenger?.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final memory = ref.watch(petProvider).valueOrNull?.memory;
+    if (memory == null || memory.isEmpty) return const SizedBox.shrink();
+    return Card(
+      key: const ValueKey('pet-memory-card'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Lo que Brainy recuerda de ti'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          for (final f in memory.facts) Text('• $f'),
+          if (memory.taught.isNotEmpty) Text(tr('Palabras que le enseñaste: {0}', [memory.taught.join(', ')])),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(key: const ValueKey('pet-forget'), onPressed: _busy ? null : _forget, child: Text(tr('Olvidar todo'))),
+          ),
+        ]),
       ),
     );
   }
