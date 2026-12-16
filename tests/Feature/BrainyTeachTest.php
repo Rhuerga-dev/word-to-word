@@ -29,7 +29,7 @@ class BrainyTeachTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(CarbonImmutable::parse('2026-12-10 12:00', config('vocab.timezone')));
-        config(['vocab.ai_gateway.key' => 'test-key', 'vocab.srs' => 'fsrs', 'vocab.whisper.url' => 'http://whisper.test']);
+        config(['vocab.ai_gateway.key' => 'test-key', 'vocab.srs' => 'fsrs', 'vocab.whisper.url' => 'http://whisper.test', 'pet.teach.enabled' => true]);
         $this->user = User::factory()->create(['cefr_level' => 'A2']);
         Sanctum::actingAs($this->user);
     }
@@ -221,6 +221,15 @@ class BrainyTeachTest extends TestCase
 
         $this->getJson('/api/pet/teach')->assertNotFound();
         $this->assertSame(['due' => 0, 'available' => false], $this->getJson('/api/pet')->json('teach'));
+    }
+
+    public function test_teach_is_off_by_default(): void
+    {
+        config(['pet.teach.enabled' => false]);
+
+        $this->getJson('/api/pet/teach')->assertNotFound();
+        $this->postJson('/api/pet/teach', ['word_id' => 1, 'text' => 'x'])->assertNotFound();
+        $this->assertFalse($this->getJson('/api/pet')->json('teach.available'));
     }
 
     public function test_brainy_uses_the_taught_word_when_talking(): void

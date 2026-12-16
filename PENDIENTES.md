@@ -30,7 +30,9 @@ _Última actualización: 2026-12-10 (6b «Enséñale una palabra», rama `pet-6b
   (release **1.0.15+17 iOS**, publicada). Instalar el .app del archivo (`build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app`,
   zip en iCloud W2W-iPhone.zip). Desde ahora, cambios solo Dart → `shorebird patch --platforms=ios --release-version=1.0.15+17`.
 
-## 6b · «Enséñale una palabra» (10-dic-2026, rama `pet-6b`, **SIN fusionar ni publicar**)
+## 6b · «Enséñale una palabra» (10-dic-2026) — **APAGADO el 16-dic** (`W2W_TEACH_ENABLED=false` por defecto)
+Estaba ya en `main` y en producción (web) aunque aquí ponía «sin fusionar». Decisión 16-dic: no se usa con Brainy; su
+corrector se reutiliza para el **repaso hablado normal** (ver `docs/plan-modulos.md`, fases F0–F8). El código se borra en la F8.
 Aprobado por Reynaldo. Brainy pregunta por una palabra que toca repasar («What does "borrow" mean?»), lo dice en voz alta y
 escucha solo (manos libres; tocar el micro termina). Lo que explicas **cuenta como el repaso FSRS** de esa palabra.
 - **Servidor**: `GET /api/pet/teach` (siguiente palabra vencida; las ya contestadas hoy van al final), `POST /api/pet/teach`

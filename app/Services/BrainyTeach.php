@@ -33,7 +33,7 @@ class BrainyTeach
     /** Only courses that learn English (the grader and the questions are in English). */
     public function supported(): bool
     {
-        return app(CurrentCourse::class)->course()->learn === 'en';
+        return (bool) config('pet.teach.enabled') && app(CurrentCourse::class)->course()->learn === 'en';
     }
 
     /** Words due today that Brainy can ask about (with a definition). */

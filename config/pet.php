@@ -97,6 +97,8 @@ return [
      | Audio is only transcribed by the local Whisper (never sent to a third party).
      */
     'teach' => [
+        // Off since 16-dic-2026: spoken review will be the normal review (docs/plan-modulos.md, F0).
+        'enabled' => (bool) env('W2W_TEACH_ENABLED', false),
         'daily_ai' => (int) env('W2W_TEACH_DAILY_AI', 30),            // AI-graded answers per student per day
         'global_daily_ai' => (int) env('W2W_TEACH_GLOBAL_DAILY_AI', 600), // all students together
         'taught_keep' => 5,          // words Brainy remembers you taught it (newest first)
