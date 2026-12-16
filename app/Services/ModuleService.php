@@ -275,6 +275,68 @@ class ModuleService
         ];
     }
 
+    /**
+     * What GET /api/modules/{n}/pack gives the phone to study module n without internet (plan-modulos F3).
+     * Allowed: the current module, the next one once the current is at the pass percent, and passed or
+     * skipped modules (review). Anything else is locked → null (the controller answers 404).
+     * Always the learner's own course. Same word filter as stats(): only words with translation and example.
+     * Audio is not stored per word: the phone asks GET /api/tts for each text, as everywhere else.
+     */
+    public function pack(User $user, int $module): ?array
+    {
+        if ($module < 1) {
+            return null;
+        }
+        $this->ensureStarted($user);
+        $plan = $this->plan($user);
+        if (! $this->canDownload($user, $plan, $module)) {
+            return null;
+        }
+
+        $words = DB::table('words')
+            ->leftJoin('user_words', fn ($j) => $j->on('user_words.word_id', '=', 'words.id')->where('user_words.user_id', '=', $user->id))
+            ->where('words.course_id', $plan['course_id'])
+            ->where('words.module', $module)
+            ->whereNotIn('words.source', self::EXCLUDED_SOURCES)
+            ->whereNotNull('words.translation')->whereNotNull('words.example')
+            ->orderBy('words.rank')->orderBy('words.id')
+            ->get(['words.id', 'words.word', 'words.rank', 'words.translation', 'words.definition_easy', 'words.example',
+                'words.example_es', 'words.updated_at', 'user_words.introduced_at', 'user_words.level']);
+
+        $version = substr(sha1($words->pluck('id')->implode(',').'|'.$words->max('updated_at')), 0, 16);
+
+        return [
+            'number' => $module,
+            'level' => $this->levelOf($module),
+            'total' => $words->count(),
+            'version' => $version,
+            'words' => $words->map(fn ($w) => [
+                'id' => (int) $w->id,
+                'word' => $w->word,
+                'rank' => (int) $w->rank,
+                'translation' => $w->translation,
+                'definition_easy' => $w->definition_easy,
+                'example' => $w->example,
+                'example_es' => $w->example_es,
+                'introduced' => $w->introduced_at !== null,
+                'level' => (int) ($w->level ?? 0),
+            ])->all(),
+        ];
+    }
+
+    /** Current, next (when the current is at the pass percent), passed or skipped → the phone may download it. */
+    private function canDownload(User $user, array $plan, int $module): bool
+    {
+        if ($module === $plan['current'] || in_array($module, $plan['passed'], true) || in_array($module, $plan['skipped'], true)) {
+            return true;
+        }
+        if ($plan['current'] === null || $module !== $plan['current'] + 1 || $module > $plan['modules']) {
+            return false;
+        }
+
+        return ($this->stats($user)[$plan['current']]['percent'] ?? 0) >= $this->passPercent();
+    }
+
     // ---------- helpers ----------
 
     private function courseOf(User $user): int

@@ -60,7 +60,7 @@ Todas las migraciones **solo añaden** (no borran nada). Se corren solas al publ
 
 ## Servidor (API)
 - `GET /api/modules` — módulo actual, progreso, si ya puede hacer la prueba, y la lista de Repaso.
-- `GET /api/modules/{n}/pack` — el contenido para guardar en el teléfono (palabras, traducción, definición fácil, frase corta y audios). Solo el actual, o el siguiente si vas por el 80 %.
+- `GET /api/modules/{n}/pack` — el contenido para guardar en el teléfono (palabras, traducción, definición fácil, frase corta y su traducción, tu progreso por palabra y una `version` para saber cuándo volver a bajarlo). Los audios no van dentro: el teléfono los pide a `GET /api/tts` y los guarda. Solo el actual, el siguiente si vas por el 80 %, o los ya pasados/saltados (repaso).
 - `POST /api/modules/{n}/test` y `/test/answer` — la prueba hablada, calificando solo la palabra.
 - `POST /api/words/{word}/speak-review` — el repaso hablado: voz → texto → ¿está la palabra (o una forma suya)? → ¿sentido correcto? (IA con tope; si no, palabras clave) → nota de pronunciación de esa palabra → nota FSRS (mal = `again`, a medias = `hard`, bien pero mala pronunciación = `hard` + consejo, bien = `good`). La gramática del resto solo da un consejo opcional.
 - `PUT /api/settings` — palabras al día (5–40) y ajuste automático.
@@ -91,7 +91,7 @@ _Servidor = publicación automática. Parche = Shorebird, solo Dart. Tienda = ve
 
 Cada fase lleva sus pruebas (servidor y app con repositorios falsos).
 
-## Decisiones que te tocan (con mi recomendación)
+## Decisiones (16-dic: Reynaldo aceptó todas las recomendaciones)
 1. **¿Riverpod 3 primero, como versión en tiendas (F2)?** → **Sí.** Si no, todo lo nuevo se haría con Riverpod 2 y habría que rehacerlo. Choca con lo que decidiste («después de la herramienta de Amazon»). Propuesta: F0 ya (urgente y solo servidor), F1 cuando quieras, F2 en adelante cuando termines Amazon.
 2. **Unidades del Camino: ¿«Situaciones» en Practicar o borrarlas?** → **Situaciones.** No se pierde nada.
 3. **Tamaño de la prueba del módulo.** → **30 palabras** (las que fallaste + otras al azar, unos 5 minutos). Las 100 cansan.

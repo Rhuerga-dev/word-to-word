@@ -3,7 +3,7 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-16 (F1 de módulos en `main`, sin push; interruptor apagado)_
+_Última actualización: 2026-12-16 (F1 publicada; 10 decisiones del plan aceptadas; F3 servidor en curso; interruptor apagado)_
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
@@ -17,7 +17,11 @@ Plan: `docs/plan-modulos.md`. Solo servidor; los alumnos no notan nada (`W2W_MOD
 - **Ver cómo quedaría cada alumno, sin guardar nada**: `php artisan modules:carry-over` (por defecto NO guarda; `--apply` guarda).
 - Historial de repasos: cada repaso FSRS deja una fila en `review_logs` (botones = `tap`, manos libres web = `voice`,
   «Enséñale una palabra» = `spoken`). La app Flutter aún no manda `method` (sale como `tap`) hasta la F3/F4.
-- Tests: 474 ✓ (+21). Falta: push (tras copia de la base), mirar la salida de `modules:carry-over` en producción, y F2.
+- Tests: 474 ✓ (+21). Falta: mirar la salida de `modules:carry-over` en producción antes de encender, y F2 (iMac).
+- **16-dic: Reynaldo aceptó las 10 decisiones del plan** (todas mis recomendaciones; ver `docs/plan-modulos.md`):
+  Riverpod 3 como versión en tiendas antes de lo nuevo (F2 tras Amazon), Camino → «Situaciones», prueba de 30 palabras,
+  Freelance/Familia/personales fuera de módulos, `session/` no se migra ahora, español cuenta como «bien» al inicio,
+  repaso alterna «dila» / «explícala», `daily_new` 10 → 20 automático, la web solo la tarjeta, encender primero solo para él.
 
 ## Versión de mantenimiento (anotado 16-dic, NO empezada) — después de la de Recado
 - Flutter 3.47.9 (iMac) → 3.50.x (Dart 3.14). Riverpod 2.6.1 → 3.5 (2 `StateProvider` → Notifier, 11 `AutoDispose…`; `dart fix`).
