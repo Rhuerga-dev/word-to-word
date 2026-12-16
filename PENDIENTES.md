@@ -5,6 +5,14 @@
 
 _Última actualización: 2026-12-10 (6b «Enséñale una palabra», rama `pet-6b` SIN publicar)_
 
+
+## Versión de mantenimiento (anotado 16-dic, NO empezada) — después de la de Recado
+- Flutter 3.47.9 (iMac) → 3.50.x (Dart 3.14). Riverpod 2.6.1 → 3.5 (2 `StateProvider` → Notifier, 11 `AutoDispose…`; `dart fix`).
+- go_router 16 → 18, flutter_local_notifications 19 → 23, google_fonts 7 → 9, in_app_update 4 → 5, record 6 → 7,
+  flutter_secure_storage 10 → 11, timezone 0.10 → 0.11.
+- Cada función que se toque pasa a tres capas (hoy ninguna de las 14 tiene `domain/`).
+- Decidido 16-dic: hacerla DESPUÉS de la herramienta de Amazon (una app a la vez), con versión nueva en tiendas y prueba en los dos teléfonos. Reglas nuevas de Flutter en ~/.claude/CLAUDE.md (Riverpod 3, tres capas, dio, go_router).
+
 ## Estado actual
 - **Servidor** Laravel en esta carpeta, publicado en `w2w.huergalabs.dev` por el túnel de Cloudflare (procesos en el panel).
 - **App Android** (`mobile/`, Flutter): **1.0.15 (17)** compilada con Shorebird el 03/12 (falta subirla a Play); **1.0.14 (16)** en Play (prueba interna) con Shorebird; parches 1–3, **4** (15/11: protector de racha, informe semanal, recordatorio automático) **5** (loader al pensar), **6** («I heard» y consejos en Oído), **7** (nota por voz más tolerante) **8** (avisa «repeat/slower» para la escalera) **9** (registro con código de invitación) **10** (loader «Evaluando…» en errores para repasar) **11** (errores: «Dilo así:» con la frase correcta desde el principio) **12** (errores: tocar el micro para terminar, espera de silencio 1,1 s) **13** (mini-taller de la palabra que fallas) y **14** (manos libres: tocar la barra para terminar, consejos en paralelo), todos del 15/11; **15** (16/11: loaders de Taller/Sonido y Oído) **16** (16/11: shadowing de la unidad en la app) **17** (17/11: prueba de la unidad —conversación con nota— en la app) **18** (18/11: Brainy, la mascota) y **19** (18/11: cuidados de Brainy y Modo Brainy).
