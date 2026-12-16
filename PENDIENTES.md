@@ -6,6 +6,7 @@
 _Última actualización: 2026-12-16 (F1 de módulos en `main`, sin push; interruptor apagado)_
 
 
+- 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
 ## Módulos · F1 hecha (16-dic-2026, commit en `main` SIN push) — interruptor APAGADO
 Plan: `docs/plan-modulos.md`. Solo servidor; los alumnos no notan nada (`W2W_MODULES=off` por defecto).
 - **7 migraciones aditivas** (`2026_12_16_000001`…`07`): `words.module` (rellena 100 por módulo, por curso, solo palabras
