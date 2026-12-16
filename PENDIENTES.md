@@ -76,7 +76,7 @@ escucha solo (manos libres; tocar el micro termina). Lo que explicas **cuenta co
   (`shorebird patch android --release-version=1.0.15+17` y `--platforms=ios`, con `--dry-run` antes); reinstalar en el iPhone.
   **No probado**: con la IA de verdad ni con el Whisper de verdad (solo respuestas falsas), en teléfono, ni en el navegador real.
 
-## Códigos de invitación con curso (9-dic-2026, rama `invite-course`, **SIN fusionar ni publicar**)
+## Códigos de invitación con curso (9-dic-2026) — **YA en main y en producción** (commit 0e50fae; comprobado 16-dic)
 Problema: un compañero de trabajo (habla inglés) se registró con el código «Trabajo» y cayó en el curso 1 (inglés para
 hispanohablantes), porque el código no traía curso y el curso 2 «Spanish for English speakers» (es-en) está apagado.
 - **Migración nueva (aditiva)**: `2026_12_09_000001_add_course_to_invitation_codes` (`invitation_codes.course_id` null, FK a
