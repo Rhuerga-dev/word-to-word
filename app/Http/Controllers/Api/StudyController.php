@@ -174,9 +174,13 @@ class StudyController extends Controller
 
     public function review(Request $request, Word $word, XpService $xp)
     {
-        $data = $request->validate(['grade' => ['required', Rule::in(SrsService::GRADES)]]);
+        $data = $request->validate([
+            'grade' => ['required', Rule::in(SrsService::GRADES)],
+            // Only for the review history: tap (buttons, the default) or voice (hands-free). Never changes the grade.
+            'method' => ['sometimes', Rule::in(['tap', 'voice'])],
+        ]);
         $uw = $this->userWord($request, $word, mustBeIntroduced: true);
-        $uw = $this->srs->review($request->user(), $uw, $data['grade']);
+        $uw = $this->srs->review($request->user(), $uw, $data['grade'], $data['method'] ?? 'tap');
         $gained = $xp->add($request->user(), $data['grade'] === 'again' ? 'review_again' : 'review');
 
         return $this->card($word, $uw, 'review') + ['xp_gained' => $gained];

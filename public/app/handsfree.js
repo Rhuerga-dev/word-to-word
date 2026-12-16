@@ -347,7 +347,7 @@ async function hfReview(c) {
     if (r === "skip") { cards.push(cards.shift()); render(); return; }
     if (!hf.on) return;
     // Sabías → avanza. No sabías → vuelve mañana.
-    await api(`/words/${c.id}/review`, { method: "POST", body: { grade: knew ? "good" : "again" } });
+    await api(`/words/${c.id}/review`, { method: "POST", body: { grade: knew ? "good" : "again", method: "voice" } });
     cards.shift(); revealed = false; render();
     return;
   }
@@ -382,7 +382,7 @@ async function hfReview(c) {
   }
   await en(c.word);
   const r = await hfPractice(c); if (r === "pause" || !hf.on) return stopHF();
-  await api(`/words/${c.id}/review`, { method: "POST", body: { grade: ok ? (hinted ? "hard" : "good") : "again" } });
+  await api(`/words/${c.id}/review`, { method: "POST", body: { grade: ok ? (hinted ? "hard" : "good") : "again", method: "voice" } });
   cards.shift(); revealed = false; render();
 }
 // Repaso sin español: la definición en inglés y dices la palabra.
@@ -399,7 +399,7 @@ async function hfReviewEnglish(c) {
   await en(ok ? pick(["Correct!", "Exactly!", "Well done!"]) : "The word is");
   await en(c.word);
   const r = await hfPractice(c); if (r === "pause" || !hf.on) return stopHF();
-  await api(`/words/${c.id}/review`, { method: "POST", body: { grade: ok ? "good" : "again" } });
+  await api(`/words/${c.id}/review`, { method: "POST", body: { grade: ok ? "good" : "again", method: "voice" } });
   cards.shift(); revealed = false; render();
 }
 // ----- Modo frases: te digo la frase, la repites, si está bien seguimos -----
@@ -433,7 +433,7 @@ async function hfShadow(c) {
   if (!passed) await es("La seguimos practicando otro día.");
   // Nueva: queda aprendida. Repaso: bien si la dijiste bien, si no vuelve pronto.
   if (c.mode === "new") await api(`/words/${c.id}/learn`, { method: "POST" });
-  else await api(`/words/${c.id}/review`, { method: "POST", body: { grade: passed ? "good" : "hard" } });
+  else await api(`/words/${c.id}/review`, { method: "POST", body: { grade: passed ? "good" : "hard", method: "voice" } });
   cards.shift(); revealed = false; render();
 }
 async function hfLoop() {

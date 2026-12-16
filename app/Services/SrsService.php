@@ -127,7 +127,22 @@ class SrsService
         });
     }
 
-    public function review(User $user, UserWord $uw, string $grade): UserWord
+    /** How a review was graded, for review_logs: tap (buttons), voice (hands-free), spoken (explained it), test (module test). */
+    public const METHODS = ['tap', 'voice', 'spoken', 'test'];
+
+    /**
+     * Grades a review. $method/$result/$wordScore only go to the review history (review_logs);
+     * they never change the grading.
+     */
+    public function review(User $user, UserWord $uw, string $grade, string $method = 'tap', ?string $result = null, ?int $wordScore = null): UserWord
+    {
+        $uw = $this->grade($user, $uw, $grade);
+        $this->logReview($user, $uw, $grade, $method, $result, $wordScore);
+
+        return $uw;
+    }
+
+    private function grade(User $user, UserWord $uw, string $grade): UserWord
     {
         $today = $this->today($user);
         if ($this->usesFsrs()) {
@@ -175,6 +190,31 @@ class SrsService
         $this->markStudied($user, $today);
 
         return $uw;
+    }
+
+    /**
+     * One row per review in review_logs (plan-modulos F1: weekly accuracy, coach). The history must never
+     * break a review: if it cannot be written (e.g. the table is not migrated yet) it is reported and skipped.
+     */
+    private function logReview(User $user, UserWord $uw, string $grade, string $method, ?string $result, ?int $wordScore): void
+    {
+        try {
+            $today = $this->today($user);
+            $next = $uw->next_review ? $this->dateOnly($uw->next_review) : null;
+            DB::table('review_logs')->insert([
+                'user_id' => $user->id,
+                'word_id' => $uw->word_id,
+                'grade' => $grade,
+                'method' => in_array($method, self::METHODS, true) ? $method : 'tap',
+                'result' => $result,
+                'word_score' => $wordScore === null ? null : max(0, min(100, $wordScore)),
+                'interval_days' => $next ? max(0, (int) round($today->diffInDays($next, false))) : null,
+                'reviewed_on' => $today->toDateString(),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

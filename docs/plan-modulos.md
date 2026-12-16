@@ -53,6 +53,10 @@ Todas las migraciones **solo añaden** (no borran nada). Se corren solas al publ
 3. El primer módulo con menos del 80 % → **módulo actual**.
 - `daily_new` = 10 (el valor por defecto) → pasa a 20 con ajuste automático. Otro número (lo eligió el alumno) → se respeta, sin ajuste automático.
 - Comando `php artisan modules:carry-over --dry-run` para ver, alumno por alumno, cómo quedaría **sin guardar nada**.
+- _Ajustes al hacer la F1 (16-dic):_ (a) un módulo por debajo de tu nivel con menos del 80 % queda «saltado» aunque lo hayas
+  estudiado a medias (si no, alguien de A2 volvería al módulo 3 por haber visto 40 palabras; FSRS sigue repasándolas);
+  (b) una palabra nueva llena el último módulo hasta 100 y luego abre uno nuevo (nunca se renumera); (c) el comando por
+  defecto **no guarda nada**; para guardar hace falta `--apply`.
 
 ## Servidor (API)
 - `GET /api/modules` — módulo actual, progreso, si ya puede hacer la prueba, y la lista de Repaso.

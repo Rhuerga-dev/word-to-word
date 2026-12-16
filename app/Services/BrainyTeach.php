@@ -88,7 +88,7 @@ class BrainyTeach
         [$result, $method] = $this->grade($user, $word->word, $definition, (string) $word->definition, (string) $word->gloss, (string) $word->translation, $heard);
 
         $grade = self::GRADES[$result];
-        $uw = $this->srs->review($user, $uw, $grade);
+        $uw = $this->srs->review($user, $uw, $grade, 'spoken', $result);
         $gained = $this->xp->add($user, $grade === 'again' ? 'review_again' : 'review');
         if ($result !== 'wrong') {
             $this->rememberTaught($user, $word->word);

@@ -47,6 +47,8 @@ class ImportWords extends Command
             $added++;
         }
         fclose($handle);
+        // New general words join the last module (never renumbers the ones already there).
+        app(\App\Services\ModuleService::class)->assignMissing(app(\App\Support\CurrentCourse::class)->id());
 
         $this->info("Importadas {$added} palabras nuevas ({$skipped} ya existían).");
         $this->line('Ahora corre: php artisan words:enrich  (agrega traducción y ejemplo con IA)');

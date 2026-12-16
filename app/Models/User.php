@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'reminder_enabled' => 'boolean',
             'reminder_auto' => 'boolean',
             'streak_freezes' => 'integer',
+            'daily_new_auto' => 'boolean',
         ];
     }
 

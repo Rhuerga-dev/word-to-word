@@ -86,6 +86,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Sugerencias de los alumnos: 5 cada 10 minutos, y además un tope diario por alumno (en el controlador).
     Route::post('/suggestions', [\App\Http\Controllers\Api\SuggestionController::class, 'store'])->middleware('throttle:5,10');
     Route::get('/progress', \App\Http\Controllers\Api\ProgressController::class);
+    // Modules of 100 words (plan-modulos F1; off unless W2W_MODULES allows this learner).
+    Route::get('/modules', [\App\Http\Controllers\Api\ModuleController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/pet', \App\Http\Controllers\Api\PetController::class)->middleware('throttle:60,1');
     Route::put('/pet/color', [\App\Http\Controllers\Api\PetController::class, 'recolor'])->middleware('throttle:20,1');
     Route::put('/pet/alerts', [\App\Http\Controllers\Api\PetController::class, 'alerts'])->middleware('throttle:10,1');

@@ -80,6 +80,8 @@ class LoadCourse extends Command
 
             return $n;
         });
+        // New general words join the last module (never renumbers the ones already there).
+        app(\App\Services\ModuleService::class)->assignMissing($course->id);
         $this->info("{$code} («{$course->name}», ".($course->active ? 'activo' : 'apagado')."): {$created} palabras nuevas, {$updated} actualizadas, {$bad} saltadas.");
 
         return self::SUCCESS;

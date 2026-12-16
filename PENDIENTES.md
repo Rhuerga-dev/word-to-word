@@ -3,8 +3,20 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-10 (6b «Enséñale una palabra», rama `pet-6b` SIN publicar)_
+_Última actualización: 2026-12-16 (F1 de módulos en `main`, sin push; interruptor apagado)_
 
+
+## Módulos · F1 hecha (16-dic-2026, commit en `main` SIN push) — interruptor APAGADO
+Plan: `docs/plan-modulos.md`. Solo servidor; los alumnos no notan nada (`W2W_MODULES=off` por defecto).
+- **7 migraciones aditivas** (`2026_12_16_000001`…`07`): `words.module` (rellena 100 por módulo, por curso, solo palabras
+  generales), `module_progress`, `review_logs`, `users.daily_new_auto` + `grading_mode`, `pace_changes`, `coach_reports`,
+  `daily_counters`. Se corren solas al hacer push → **copia de la base antes y OK de Reynaldo**.
+- `config/modules.php`: `W2W_MODULES=off|testers|on`, `MODULE_TESTERS=1,2`. `GET /api/modules` (404 si está apagado para ti).
+- `ModuleService::ensureStarted`: el paso de los alumnos que ya hay (la primera vez que abren Módulos), y `daily_new` 10 → 20 automático.
+- **Ver cómo quedaría cada alumno, sin guardar nada**: `php artisan modules:carry-over` (por defecto NO guarda; `--apply` guarda).
+- Historial de repasos: cada repaso FSRS deja una fila en `review_logs` (botones = `tap`, manos libres web = `voice`,
+  «Enséñale una palabra» = `spoken`). La app Flutter aún no manda `method` (sale como `tap`) hasta la F3/F4.
+- Tests: 474 ✓ (+21). Falta: push (tras copia de la base), mirar la salida de `modules:carry-over` en producción, y F2.
 
 ## Versión de mantenimiento (anotado 16-dic, NO empezada) — después de la de Recado
 - Flutter 3.47.9 (iMac) → 3.50.x (Dart 3.14). Riverpod 2.6.1 → 3.5 (2 `StateProvider` → Notifier, 11 `AutoDispose…`; `dart fix`).
