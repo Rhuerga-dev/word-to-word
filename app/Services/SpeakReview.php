@@ -10,16 +10,18 @@ use Illuminate\Support\Facades\DB;
  * Spoken review (docs/plan-modulos.md, F4): the learner answers out loud and only the target word is graded.
  *
  * - say: they see the Spanish and say the English word. Graded with no AI: is the word (or a form of it) there?
+ * - look («Mira y dilo», decision 11): they see the word's picture (its emoji) and say the English word. Only for
+ *   the curated LookWords list. Graded like say, but close synonyms (dog / puppy) also count as right.
  * - explain: they see the word and explain it or use it in a sentence. The meaning is checked with BrainyTeach's
  *   grader (AI under the speak_review caps in daily_counters; past the caps or if the AI fails, keywords).
  * - Decision 6 (explain only): saying only the Spanish translation is «right» while grading_mode = word, «partly»
- *   after. In say mode the learner already sees the Spanish, so saying it back is «wrong» with a tip.
+ *   after. In say mode the learner already sees the Spanish, so saying it back is «wrong» with a tip (same in look mode).
  * - right → good (hard + tip when the word's pronunciation score is weak), partly → hard, wrong → again.
  * - The grammar of the rest of the sentence never changes the grade.
  */
 class SpeakReview
 {
-    public const MODES = ['say', 'explain'];
+    public const MODES = ['say', 'look', 'explain'];
 
     public const COUNTER = 'speak_review_ai';
 
@@ -27,6 +29,7 @@ class SpeakReview
         private SrsService $srs,
         private BrainyTeach $teach,
         private XpService $xp,
+        private LookWords $look,
     ) {}
 
     /** $uw must be the learner's own introduced word (the controller checks it). $heard is already trimmed, not empty. */
@@ -44,6 +47,10 @@ class SpeakReview
         if ($mode === 'say') {
             // No AI. The learner already sees the Spanish, so saying it back is wrong (with a tip to say it in English).
             [$result, $method] = self::gradeSay($target, $translation, $heard);
+        } elseif ($mode === 'look') {
+            // No AI. The controller already checked the word is in the curated list; its synonyms also count.
+            $synonyms = $this->look->accepted((int) $word->course_id, $target, $word->emoji) ?? [];
+            [$result, $method] = self::gradeSay($target, $translation, $heard, $synonyms);
         } elseif ($saidSpanish && $firstLevel) {
             // Decision 6 (explain mode only): at the first level the Spanish translation is «right», with no AI.
             [$result, $method] = ['right', 'translation'];
@@ -62,7 +69,9 @@ class SpeakReview
         $rating = BrainyTeach::GRADES[$result];
         $tip = null;
         $weak = (int) config('modules.speak_review.weak_pronunciation', 70);
-        if ($result === 'right' && $method !== 'translation' && $wordScore !== null && $wordScore < $weak) {
+        // A synonym is right and «good»: the pronunciation score was measured for the target word, not for what they said.
+        $scored = ! in_array($method, ['translation', 'synonym'], true);
+        if ($result === 'right' && $scored && $wordScore !== null && $wordScore < $weak) {
             $rating = 'hard';
             $tip = "Bien, pero practica cómo se pronuncia «{$target}»: escúchala y repítela despacio.";
         }
@@ -70,7 +79,7 @@ class SpeakReview
             $tip = "La próxima vez intenta decirla en inglés: «{$target}».";
         }
 
-        $uw = $this->srs->review($user, $uw, $rating, 'spoken', $result, $method === 'translation' ? null : $wordScore);
+        $uw = $this->srs->review($user, $uw, $rating, 'spoken', $result, $scored ? $wordScore : null);
         $gained = $this->xp->add($user, $rating === 'again' ? 'review_again' : 'review');
 
         return [
@@ -90,14 +99,18 @@ class SpeakReview
 
     /**
      * Say-mode grading, no AI: is the word (or a form of it) in what was heard? Saying the Spanish back is wrong.
-     * Also used by the module test (F5).
+     * Also used by the module test (F5) and by look mode, which passes the accepted synonyms (or their forms).
      *
-     * @return array{0: string, 1: string} [right|wrong, match|translation]
+     * @param  list<string>  $synonyms
+     * @return array{0: string, 1: string} [right|wrong, match|synonym|translation]
      */
-    public static function gradeSay(string $target, string $translation, string $heard): array
+    public static function gradeSay(string $target, string $translation, string $heard, array $synonyms = []): array
     {
+        $saidSynonym = fn () => collect($synonyms)->contains(fn ($s) => self::containsForm((string) $s, $heard));
+
         return match (true) {
             self::containsForm($target, $heard) => ['right', 'match'],
+            $saidSynonym() => ['right', 'synonym'],
             BrainyTeach::saidTranslation($translation, $heard) => ['wrong', 'translation'],
             default => ['wrong', 'match'],
         };
@@ -182,7 +195,10 @@ class SpeakReview
                 default => "Dijiste la palabra en español. En inglés es «{$word}».",
             };
         }
-        if ($mode === 'say') {
+        if ($method === 'synonym') {
+            return "¡Bien! También se dice «{$word}».";
+        }
+        if ($mode === 'say' || $mode === 'look') {
             return $result === 'right'
                 ? "¡Bien! Dijiste «{$word}»."
                 : "No era esa. La palabra es «{$word}» ({$translation}).";

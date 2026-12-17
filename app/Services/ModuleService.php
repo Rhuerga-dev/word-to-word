@@ -281,6 +281,7 @@ class ModuleService
      * skipped modules (review). Anything else is locked → null (the controller answers 404).
      * Always the learner's own course. Same word filter as stats(): only words with translation and example.
      * Audio is not stored per word: the phone asks GET /api/tts for each text, as everywhere else.
+     * picture: the word's emoji only when it can be used in «Mira y dilo» (LookWords), else null.
      */
     public function pack(User $user, int $module): ?array
     {
@@ -301,9 +302,11 @@ class ModuleService
             ->whereNotNull('words.translation')->whereNotNull('words.example')
             ->orderBy('words.rank')->orderBy('words.id')
             ->get(['words.id', 'words.word', 'words.rank', 'words.translation', 'words.definition_easy', 'words.example',
-                'words.example_es', 'words.updated_at', 'user_words.introduced_at', 'user_words.level']);
+                'words.example_es', 'words.emoji', 'words.updated_at', 'user_words.introduced_at', 'user_words.level']);
 
-        $version = substr(sha1($words->pluck('id')->implode(',').'|'.$words->max('updated_at')), 0, 16);
+        // The curated look list is part of the version: editing it makes phones download the pack again.
+        $look = app(LookWords::class);
+        $version = substr(sha1($words->pluck('id')->implode(',').'|'.$words->max('updated_at').'|'.$look->version()), 0, 16);
 
         return [
             'number' => $module,
@@ -320,6 +323,7 @@ class ModuleService
                 'example_es' => $w->example_es,
                 'introduced' => $w->introduced_at !== null,
                 'level' => (int) ($w->level ?? 0),
+                'picture' => $look->allows($plan['course_id'], (string) $w->word, $w->emoji) ? $w->emoji : null,
             ])->all(),
         ];
     }

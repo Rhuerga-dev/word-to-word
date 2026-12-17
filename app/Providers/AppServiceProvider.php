@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Services\LookWords;
+use App\Support\CurrentCourse;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Uno por petición (o por tarea): el curso actual no se arrastra de un alumno a otro.
-        $this->app->scoped(\App\Support\CurrentCourse::class);
+        $this->app->scoped(CurrentCourse::class);
+        // The curated «Mira y dilo» list is read once per process.
+        $this->app->singleton(LookWords::class);
     }
 
     public function boot(): void

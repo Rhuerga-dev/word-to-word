@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\LookWords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -148,6 +149,29 @@ class ModulePackTest extends TestCase
 
         $res = $this->getJson('/api/modules/1/pack')->assertOk()->assertJsonPath('total', 1);
         $this->assertSame(['other'], collect($res->json('words'))->pluck('word')->all());
+    }
+
+    public function test_picture_only_for_curated_words_with_an_emoji(): void
+    {
+        $this->app->instance(LookWords::class, new LookWords(['w1' => ['accept' => ['w1']], 'w3' => ['accept' => ['w3']]]));
+        DB::table('words')->where('word', 'w1')->update(['emoji' => '🐕']);
+        DB::table('words')->where('word', 'w2')->update(['emoji' => '✋']);   // has an emoji but is not curated
+        $this->learner();
+
+        $this->getJson('/api/modules/1/pack')->assertOk()
+            ->assertJsonPath('words.0.picture', '🐕')
+            ->assertJsonPath('words.1.picture', null)
+            ->assertJsonPath('words.2.picture', null);   // curated, but no emoji
+    }
+
+    public function test_version_changes_when_the_look_list_changes(): void
+    {
+        $this->learner();
+        $this->app->instance(LookWords::class, new LookWords(['w1' => ['accept' => ['w1']]]));
+        $before = $this->getJson('/api/modules/1/pack')->assertOk()->json('version');
+
+        $this->app->instance(LookWords::class, new LookWords(['w1' => ['accept' => ['w1', 'one']]]));
+        $this->assertNotSame($before, $this->getJson('/api/modules/1/pack')->json('version'));
     }
 
     public function test_version_changes_when_a_word_changes(): void

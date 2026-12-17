@@ -103,6 +103,7 @@ Cada fase lleva sus pruebas (servidor y app con repositorios falsos).
 9. **¿La web tiene módulos?** → Solo la tarjeta del módulo; la prueba y el repaso hablado, más adelante.
 10. **Encendido:** primero **solo tú** 1–2 semanas, luego todos.
 11. **(16-dic, idea de Reynaldo) «Mira y dilo»**: tercer tipo de pregunta del repaso hablado, solo para palabras que se pueden dibujar. Se empieza con el **emoji** que ya tiene la palabra (gratis, sin peso, sin internet); fotos de verdad más adelante si funciona. Se aceptan sinónimos cercanos (*dog* / *puppy*) con la misma corrección. Va con la F4 o justo después.
+    - **Hecho (servidor, 16-dic):** `mode=look` en `POST /api/words/{word}/speak-review` (sin IA, como «say»; sinónimos → «bien» y nombra la palabra; español → mal con consejo), solo para las 253 palabras de la lista curada `database/data/look_words.php` (curso 1, con emoji); el paquete del módulo trae `picture` (emoji o null) y la lista entra en su `version`.
 
 ## Riesgos y lo que no se puede probar aquí
 - **Cuota gratis de Azure** (5 h de audio al mes): con 20 palabras al día y repaso hablado, con pocos alumnos se acaba. Después entra Whisper + Brainy local, que puede **dar notas de más**. Vigilar el uso.

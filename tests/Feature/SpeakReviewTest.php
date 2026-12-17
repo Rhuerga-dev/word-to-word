@@ -226,6 +226,97 @@ class SpeakReviewTest extends TestCase
         $this->speak($this->owned(), 'shout', 'borrow')->assertUnprocessable();
     }
 
+    // ---------- «Mira y dilo» (look mode, decision 11) ----------
+
+    private function ownedPicture(string $word = 'dog', ?string $emoji = '🐕', string $translation = 'perro'): UserWord
+    {
+        $w = Word::create(['word' => $word, 'rank' => 5, 'source' => 'ngsl', 'translation' => $translation, 'emoji' => $emoji,
+            'definition' => 'an animal that people keep as a pet', 'example' => 'My *dog* is friendly.']);
+
+        return UserWord::create(['user_id' => $this->user->id, 'word_id' => $w->id, 'level' => 2, 'reviews' => 2,
+            'stability' => 5.0, 'difficulty' => 5.0, 'last_reviewed_on' => '2026-12-04', 'next_review' => '2026-12-09',
+            'introduced_at' => '2026-11-30']);
+    }
+
+    public function test_look_mode_right_is_good_without_ai_and_logs_a_spoken_review(): void
+    {
+        $uw = $this->ownedPicture();
+
+        $this->speak($uw, 'look', 'It is a dog')->assertOk()
+            ->assertJsonPath('mode', 'look')->assertJsonPath('result', 'right')->assertJsonPath('rating', 'good')
+            ->assertJsonPath('method', 'match')->assertJsonPath('feedback', '¡Bien! Dijiste «dog».')
+            ->assertJsonPath('xp_gained', fn ($xp) => $xp > 0);
+
+        Http::assertNothingSent();
+        $log = DB::table('review_logs')->sole();
+        $this->assertSame('spoken', $log->method);
+        $this->assertSame('good', $log->grade);
+        $this->assertSame(3, $uw->fresh()->reviews);
+    }
+
+    public function test_look_mode_synonym_is_right_and_names_the_target_word(): void
+    {
+        $uw = $this->ownedPicture();
+
+        // Even with a weak score: it was measured for «dog», not for what they said.
+        $this->speak($uw, 'look', 'puppies', ['word_score' => 40])->assertOk()
+            ->assertJsonPath('result', 'right')->assertJsonPath('rating', 'good')->assertJsonPath('method', 'synonym')
+            ->assertJsonPath('feedback', '¡Bien! También se dice «dog».')->assertJsonPath('tip', null);
+
+        $log = DB::table('review_logs')->sole();
+        $this->assertSame('good', $log->grade);
+        $this->assertNull($log->word_score);
+    }
+
+    public function test_look_mode_weak_pronunciation_of_the_word_is_hard(): void
+    {
+        $this->speak($this->ownedPicture(), 'look', 'dog', ['word_score' => 40])->assertOk()
+            ->assertJsonPath('result', 'right')->assertJsonPath('rating', 'hard')
+            ->assertJson(fn ($json) => $json->whereType('tip', 'string')->etc());
+    }
+
+    public function test_look_mode_wrong_is_again(): void
+    {
+        $this->speak($this->ownedPicture(), 'look', 'a cat')->assertOk()
+            ->assertJsonPath('result', 'wrong')->assertJsonPath('rating', 'again')->assertJsonPath('method', 'match');
+
+        Http::assertNothingSent();
+        $this->assertSame('again', DB::table('review_logs')->value('grade'));
+    }
+
+    public function test_look_mode_spanish_is_wrong_with_a_tip(): void
+    {
+        $this->speak($this->ownedPicture(), 'look', 'un perro')->assertOk()
+            ->assertJsonPath('result', 'wrong')->assertJsonPath('rating', 'again')->assertJsonPath('method', 'translation')
+            ->assertJsonPath('tip', 'La próxima vez intenta decirla en inglés: «dog».');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_look_mode_needs_a_curated_word_with_a_picture(): void
+    {
+        $this->speak($this->ownedPicture('take', '✋', 'tomar'), 'look', 'take')->assertUnprocessable();   // not curated
+        $this->speak($this->ownedPicture('cat', null, 'gato'), 'look', 'cat')->assertUnprocessable();       // no emoji
+        $this->speak($this->owned(), 'look', 'borrow')->assertUnprocessable();
+
+        $this->assertSame(0, DB::table('review_logs')->count());
+    }
+
+    public function test_look_mode_is_404_with_modules_off(): void
+    {
+        config(['modules.mode' => 'off']);
+        $this->speak($this->ownedPicture(), 'look', 'dog')->assertNotFound();
+    }
+
+    public function test_grade_say_keeps_its_behaviour_and_accepts_synonyms(): void
+    {
+        $this->assertSame(['right', 'match'], SpeakReview::gradeSay('dog', 'perro', 'my dog'));
+        $this->assertSame(['wrong', 'match'], SpeakReview::gradeSay('dog', 'perro', 'puppy'));
+        $this->assertSame(['right', 'synonym'], SpeakReview::gradeSay('dog', 'perro', 'two puppies', ['dog', 'puppy']));
+        $this->assertSame(['right', 'match'], SpeakReview::gradeSay('dog', 'perro', 'dog and puppy', ['puppy']));
+        $this->assertSame(['wrong', 'translation'], SpeakReview::gradeSay('dog', 'perro', 'perro', ['puppy']));
+    }
+
     public function test_word_forms(): void
     {
         $this->assertTrue(SpeakReview::containsForm('study', 'she studied a lot'));
