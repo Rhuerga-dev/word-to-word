@@ -33,6 +33,9 @@ Schedule::command('words:simplify --limit=100')->hourly()->withoutOverlapping();
 // Y las palabras más comunes (las que salen dentro de las definiciones), poco a poco.
 Schedule::command('words:simplify --all --limit=100')->hourlyAt(30)->withoutOverlapping();
 
+// Weekly coach (modules, F7): report, tip and 5 exercises, Sunday evening. Does nothing with W2W_MODULES=off.
+Schedule::command('coach:weekly')->weeklyOn(0, '18:00')->timezone(config('vocab.timezone'))->withoutOverlapping();
+
 // Copia diaria de la base de datos (se quedan las 14 últimas). Carpeta: BACKUP_PATH.
 Schedule::command('db:backup')->dailyAt('03:30')->withoutOverlapping();
 

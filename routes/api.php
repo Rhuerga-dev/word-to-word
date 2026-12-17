@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AidController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\DemoController;
@@ -116,6 +117,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->where('module', '[0-9]{1,5}')->middleware('throttle:60,1');
     // Adaptive pace (F6): daily_new, automatic on/off and the last change with its reason. 404 when modules are off.
     Route::get('/pace', [PaceController::class, 'show'])->middleware('throttle:60,1');
+    // Weekly coach (F7): the learner's latest report; 404 with modules off, 204 when there is none yet.
+    Route::get('/coach', CoachController::class)->middleware('throttle:30,1');
     Route::get('/pet', PetController::class)->middleware('throttle:60,1');
     Route::put('/pet/color', [PetController::class, 'recolor'])->middleware('throttle:20,1');
     Route::put('/pet/alerts', [PetController::class, 'alerts'])->middleware('throttle:10,1');
