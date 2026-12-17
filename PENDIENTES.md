@@ -8,7 +8,7 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
 ## Módulos · servidor de F3–F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
-Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac), «Mira y dilo» y la F8 (limpieza).
+Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac) y la F8 (limpieza).
 - **F5** (54ab514) prueba del módulo: `POST /api/modules/{n}/test` (30 palabras, falladas primero, solo el español) y `/test/answer` (como «dila en inglés»; sin IA, sin tocar FSRS ni XP). ≥80 % → aprobado y se abre el siguiente; si no, lista de falladas y puede repetir ya. Estado en caché 24 h; resultado en `module_progress`.
 - **F3** (bacf8ac) `GET /api/modules/{n}/pack`: palabras del módulo + `version`. Solo actual, siguiente al 80 %, pasados/saltados. Sin audios: la app los pide a `/api/tts`.
 - **F4** (7eac32d) `POST /api/words/{word}/speak-review` (`mode` say|explain, `heard` o `audio`, `word_score` opcional).
@@ -17,7 +17,7 @@ Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Fl
 - **F6** (6b98b99) ritmo: `pace:weekly` lunes 05:00; ±5 (≥90 % y ≥5 días sube; <70 % o >50 atrasados baja); 5–40. `GET /api/pace`; `PUT /api/settings` acepta `daily_new_auto` con módulos encendidos. Umbrales en `config/pace.php`.
 - **F7** (e0f397e) entrenador: `coach:weekly` domingo 18:00 (Nueva York); fallos, pronunciación floja, 5 ejercicios; consejo con IA (1/alumno, 100/app al día, solo con correo verificado) o plantilla. `GET /api/coach` (204 si no hay).
   Preguntas abiertas: ¿informe aunque no estudie?, ¿mejor lunes temprano?, idioma del consejo en el curso de español.
-- Idea 11 del plan: «Mira y dilo» con emojis (16-dic, de Reynaldo), aún sin hacer.
+- **«Mira y dilo»** (428375c, idea 11): `mode=look` en speak-review; ves el emoji y dices la palabra. 253 palabras elegidas a mano con sinónimos (`database/data/look_words.php`); el pack trae `picture`. Sin IA.
 
 ## Módulos · F1 hecha y PUBLICADA (16-dic-2026, 3fee4c8; migraciones corridas tras copia en ~/Backups/w2w) — interruptor APAGADO
 Plan: `docs/plan-modulos.md`. Solo servidor; los alumnos no notan nada (`W2W_MODULES=off` por defecto).
