@@ -3,12 +3,13 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-16 (servidor de F3, F4, F6 y F7 publicado; interruptor apagado; falta F2 en el iMac)_
+_Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor apagado; falta F2 en el iMac)_
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
-## Módulos · servidor de F3, F4, F6 y F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
-Todo detrás de `W2W_MODULES` (off). 537 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac) y la F5 (prueba del módulo).
+## Módulos · servidor de F3–F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
+Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac), «Mira y dilo» y la F8 (limpieza).
+- **F5** (54ab514) prueba del módulo: `POST /api/modules/{n}/test` (30 palabras, falladas primero, solo el español) y `/test/answer` (como «dila en inglés»; sin IA, sin tocar FSRS ni XP). ≥80 % → aprobado y se abre el siguiente; si no, lista de falladas y puede repetir ya. Estado en caché 24 h; resultado en `module_progress`.
 - **F3** (bacf8ac) `GET /api/modules/{n}/pack`: palabras del módulo + `version`. Solo actual, siguiente al 80 %, pasados/saltados. Sin audios: la app los pide a `/api/tts`.
 - **F4** (7eac32d) `POST /api/words/{word}/speak-review` (`mode` say|explain, `heard` o `audio`, `word_score` opcional).
   say: sin IA; español = mal. explain: IA con tope 40/alumno y 800/app al día (`config/modules.php` → `speak_review`); español al inicio = bien.
