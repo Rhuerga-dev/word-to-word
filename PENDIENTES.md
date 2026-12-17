@@ -7,6 +7,12 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
+## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
+- Flutter 3.50.3 + Riverpod 3.5 + go_router 18, notificaciones 23, record 7, secure_storage 11… Hecha en la PC (Flutter en ~/development/flutter); iMac solo compila.
+- Shorebird: **release android 1.0.16+18** (AAB en iCloud `W2W-1.0.16-18.aab`) y **release ios 1.0.16+18** (`W2W-iPhone.zip` en iCloud, development).
+- Falta (Reynaldo): subir el AAB a Play (prueba interna), instalar en el iPhone, probar recordatorios/alertas de Brainy, grabar voz, modo avión, Verbos. Si va bien → merge de `f2-riverpod3` a main.
+- Parches desde ahora: `shorebird patch --platforms=android|ios --release-version=1.0.16+18`. El Flutter global del iMac quedó en 3.50.3.
+
 ## Módulos · servidor de F3–F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
 Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac) y la F8 (limpieza).
 - **F5** (54ab514) prueba del módulo: `POST /api/modules/{n}/test` (30 palabras, falladas primero, solo el español) y `/test/answer` (como «dila en inglés»; sin IA, sin tocar FSRS ni XP). ≥80 % → aprobado y se abre el siguiente; si no, lista de falladas y puede repetir ya. Estado en caché 24 h; resultado en `module_progress`.
