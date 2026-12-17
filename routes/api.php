@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ExperimentController;
 use App\Http\Controllers\Api\I18nController;
 use App\Http\Controllers\Api\LevelController;
 use App\Http\Controllers\Api\ModuleController;
+use App\Http\Controllers\Api\ModuleTestController;
 use App\Http\Controllers\Api\PaceController;
 use App\Http\Controllers\Api\PathController;
 use App\Http\Controllers\Api\PetController;
@@ -115,6 +116,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Offline pack of one module (F3): only the current, the next one at the pass percent, or passed/skipped ones.
     Route::get('/modules/{module}/pack', [ModuleController::class, 'pack'])
         ->where('module', '[0-9]{1,5}')->middleware('throttle:60,1');
+    // Spoken module test (F5): start (current module at the pass percent, or a skipped one) and answer word by word.
+    // Own throttle keys (3rd arg) so TTS and other calls don't use up the test's limits.
+    Route::post('/modules/{module}/test', [ModuleTestController::class, 'start'])
+        ->where('module', '[0-9]{1,5}')->middleware('throttle:10,1,module-test');
+    Route::post('/modules/{module}/test/answer', [ModuleTestController::class, 'answer'])
+        ->where('module', '[0-9]{1,5}')->middleware('throttle:60,1,module-answer');
     // Adaptive pace (F6): daily_new, automatic on/off and the last change with its reason. 404 when modules are off.
     Route::get('/pace', [PaceController::class, 'show'])->middleware('throttle:60,1');
     // Weekly coach (F7): the learner's latest report; 404 with modules off, 204 when there is none yet.

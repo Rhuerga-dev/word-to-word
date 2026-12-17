@@ -43,11 +43,7 @@ class SpeakReview
 
         if ($mode === 'say') {
             // No AI. The learner already sees the Spanish, so saying it back is wrong (with a tip to say it in English).
-            [$result, $method] = match (true) {
-                $saidWord => ['right', 'match'],
-                $saidSpanish => ['wrong', 'translation'],
-                default => ['wrong', 'match'],
-            };
+            [$result, $method] = self::gradeSay($target, $translation, $heard);
         } elseif ($saidSpanish && $firstLevel) {
             // Decision 6 (explain mode only): at the first level the Spanish translation is «right», with no AI.
             [$result, $method] = ['right', 'translation'];
@@ -90,6 +86,21 @@ class SpeakReview
             'next_review' => $uw->next_review?->toDateString(),
             'xp_gained' => $gained,
         ];
+    }
+
+    /**
+     * Say-mode grading, no AI: is the word (or a form of it) in what was heard? Saying the Spanish back is wrong.
+     * Also used by the module test (F5).
+     *
+     * @return array{0: string, 1: string} [right|wrong, match|translation]
+     */
+    public static function gradeSay(string $target, string $translation, string $heard): array
+    {
+        return match (true) {
+            self::containsForm($target, $heard) => ['right', 'match'],
+            BrainyTeach::saidTranslation($translation, $heard) => ['wrong', 'translation'],
+            default => ['wrong', 'match'],
+        };
     }
 
     /** @return array{0: string, 1: string} [right|partly|wrong, ai|keywords] */

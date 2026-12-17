@@ -20,6 +20,11 @@ return [
     'old_daily_default' => 10,
     'new_daily' => 20,
 
+    // Module test (F5, POST /api/modules/{n}/test): words per test (failed ones first, then random) and how long
+    // a started test accepts answers. Its state lives in the cache; only the result goes to module_progress.
+    'test_size' => 30,
+    'test_ttl_hours' => 24,
+
     // Spoken review (F4, POST /api/words/{word}/speak-review). Only the target word is graded.
     'speak_review' => [
         'daily_ai' => (int) env('W2W_SPEAK_REVIEW_DAILY_AI', 40),            // AI meaning checks per learner per day
