@@ -3,10 +3,21 @@
 > Memoria del proyecto entre chats. **Léelo antes de empezar** y actualízalo al terminar.
 > Lo mantiene al día la bitácora nocturna y el cierre de cada sesión.
 
-_Última actualización: 2026-12-16 (F1 publicada; 10 decisiones del plan aceptadas; F3 servidor en curso; interruptor apagado)_
+_Última actualización: 2026-12-16 (servidor de F3, F4, F6 y F7 publicado; interruptor apagado; falta F2 en el iMac)_
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
+## Módulos · servidor de F3, F4, F6 y F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
+Todo detrás de `W2W_MODULES` (off). 537 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac) y la F5 (prueba del módulo).
+- **F3** (bacf8ac) `GET /api/modules/{n}/pack`: palabras del módulo + `version`. Solo actual, siguiente al 80 %, pasados/saltados. Sin audios: la app los pide a `/api/tts`.
+- **F4** (7eac32d) `POST /api/words/{word}/speak-review` (`mode` say|explain, `heard` o `audio`, `word_score` opcional).
+  say: sin IA; español = mal. explain: IA con tope 40/alumno y 800/app al día (`config/modules.php` → `speak_review`); español al inicio = bien.
+  Pendiente decidir: formas irregulares (went, gave); la nota de pronunciación la manda la app (no gasta Azure de más).
+- **F6** (6b98b99) ritmo: `pace:weekly` lunes 05:00; ±5 (≥90 % y ≥5 días sube; <70 % o >50 atrasados baja); 5–40. `GET /api/pace`; `PUT /api/settings` acepta `daily_new_auto` con módulos encendidos. Umbrales en `config/pace.php`.
+- **F7** (e0f397e) entrenador: `coach:weekly` domingo 18:00 (Nueva York); fallos, pronunciación floja, 5 ejercicios; consejo con IA (1/alumno, 100/app al día, solo con correo verificado) o plantilla. `GET /api/coach` (204 si no hay).
+  Preguntas abiertas: ¿informe aunque no estudie?, ¿mejor lunes temprano?, idioma del consejo en el curso de español.
+- Idea 11 del plan: «Mira y dilo» con emojis (16-dic, de Reynaldo), aún sin hacer.
+
 ## Módulos · F1 hecha y PUBLICADA (16-dic-2026, 3fee4c8; migraciones corridas tras copia en ~/Backups/w2w) — interruptor APAGADO
 Plan: `docs/plan-modulos.md`. Solo servidor; los alumnos no notan nada (`W2W_MODULES=off` por defecto).
 - **7 migraciones aditivas** (`2026_12_16_000001`…`07`): `words.module` (rellena 100 por módulo, por curso, solo palabras

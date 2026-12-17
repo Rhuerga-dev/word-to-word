@@ -31,3 +31,4 @@ Thumbs.db
 *.new
 
 /storage/tmp-share/
+/.claude/worktrees/
