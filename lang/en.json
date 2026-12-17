@@ -1228,5 +1228,16 @@
     "Brainy está cansado, vuelve mañana.": "Brainy is tired, come back tomorrow.",
     "Toca el micro y háblale en inglés.": "Tap the mic and talk to it in English.",
     "No te oí. Toca el micro y habla.": "I didn't hear you. Tap the mic and talk.",
-    "No te entendí. Prueba otra vez.": "I didn't understand you. Try again."
+    "No te entendí. Prueba otra vez.": "I didn't understand you. Try again.",
+    "Módulo {n}": "Module {n}",
+    "Módulos": "Modules",
+    "Módulo actual": "Current module",
+    "Progreso del módulo": "Module progress",
+    "{n} de {n} palabras ({n}%)": "{n} of {n} words ({n}%)",
+    "Dominadas: {n}": "Mastered: {n}",
+    "¡Ya puedes hacer la prueba del módulo en la app!": "You can now take the module test in the app!",
+    "Siguiente: Módulo {n} (bloqueado)": "Next: Module {n} (locked)",
+    "Aprobados: {n}": "Passed: {n}",
+    "Saltados: {n}": "Skipped: {n}",
+    "¡Completaste todos los módulos!": "You finished all the modules!"
 }

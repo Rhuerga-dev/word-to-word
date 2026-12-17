@@ -20,7 +20,7 @@ async function tdOpen() {
   if (!td.data) el.innerHTML = '<p class="note">Cargando tu día…</p>';
   td.classic = false;   // Modo Brainy: al volver a Hoy se ve la mascota
   try {
-    const [t, p] = await Promise.all([api("/session/today"), api("/path").catch(() => null), typeof petLoad === "function" ? petLoad() : null]);
+    const [t, p] = await Promise.all([api("/session/today"), api("/path").catch(() => null), typeof petLoad === "function" ? petLoad() : null, modLoad()]);
     td.data = t; if (p) pth.data = p; td.error = "";
   } catch (e) { td.error = e.message; }
   tdRender();
@@ -66,6 +66,7 @@ function tdRender() {
     </section>
     ${typeof acctTodayCard === "function" ? acctTodayCard() : ""}
     ${typeof petTodayCard === "function" ? petTodayCard() : ""}
+    ${modCard()}
     ${tdPathLink()}
     <div class="td-row">
       <div class="td-mini"><span>Hablaste hoy</span><b>${String(d.minutes).replace(".", ",")} min</b></div>
@@ -93,6 +94,47 @@ function tdPathLink() {
   return `<button type="button" class="td-link" id="tdPath"><span class="ic">${u ? uIcon(u.icon) : SVG.check}</span>
     <span style="flex:1;display:grid;gap:4px"><small class="note">Camino ${esc(d.level)} · ${u ? "Unidad " + u.number : "completo"}</small><b>${u ? esc(u.title) : "¡Todas las unidades hechas!"}</b>
     <span class="sp-bar"><i style="width:${Math.round(n / 4 * 100)}%"></i></span></span></button>`;
+}
+
+// ---------- Module card (plan-modulos, decision 9: the web only shows the card) ----------
+// off: the server answered 404 (modules are off for this learner); we stop asking for the rest of the session.
+// who: the token the result belongs to, so another login on the same page asks again.
+const mod = { data: null, off: false, who: null };
+const MOD_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>';
+
+/** GET /api/modules. Never throws: 404 = modules off (cached), network or other errors = keep what we had.
+    A real 401 is already handled inside api() (session expired). */
+async function modLoad() {
+  if (mod.who !== token) Object.assign(mod, { data: null, off: false, who: token });
+  if (mod.off) return;
+  try { mod.data = await api("/modules"); }
+  catch (e) { if (e.status === 404) { mod.off = true; mod.data = null; } }
+}
+
+/** The Today card for the current module, or "" when there is nothing to show. */
+function modCard() {
+  const d = mod.data;
+  if (mod.off || !d || mod.who !== token || !d.total_modules) return "";
+  const c = d.current, arch = d.archive || [];
+  const passed = arch.filter(a => a.status === "passed").length, skipped = arch.filter(a => a.status === "skipped").length;
+  const archLine = [passed ? `Aprobados: ${passed}` : "", skipped ? `Saltados: ${skipped}` : ""].filter(Boolean).join(" · ");
+  if (!c) {
+    return `<section class="td-link" id="tdModule" aria-label="Módulos"><span class="ic">${MOD_ICON}</span>
+      <span style="flex:1;display:grid;gap:4px"><small class="note">Módulos</small><b>¡Completaste todos los módulos!</b>
+      ${archLine ? `<small class="note">${archLine}</small>` : ""}</span></section>`;
+  }
+  const total = +c.total || 0, intro = +c.introduced || 0, mastered = +c.mastered || 0;
+  const pct = Math.max(0, Math.min(100, Math.round(+c.percent || 0)));
+  const ready = c.test_ready != null ? !!c.test_ready : pct >= (+d.pass || 0);
+  const head = `Módulo ${+c.number}${c.level ? " · Nivel " + esc(c.level) : ""}`;
+  const next = d.next ? `Siguiente: Módulo ${+d.next.number} (bloqueado)` : "";
+  return `<section class="td-link" id="tdModule" aria-label="Módulo actual"><span class="ic">${MOD_ICON}</span>
+    <span style="flex:1;display:grid;gap:4px"><small class="note">${head}</small><b>${intro} de ${total} palabras (${pct}%)</b>
+    <span class="sp-bar" role="progressbar" aria-label="Progreso del módulo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>
+    <small class="note">Dominadas: ${mastered}</small>
+    ${ready ? `<b>¡Ya puedes hacer la prueba del módulo en la app!</b>` : ""}
+    ${next ? `<small class="note">${LOCK.replace('width="18" height="18"', 'width="12" height="12"')} ${next}</small>` : ""}
+    ${archLine ? `<small class="note">${archLine}</small>` : ""}</span></section>`;
 }
 
 // ---------- Practicar ----------
