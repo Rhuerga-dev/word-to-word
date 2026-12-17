@@ -62,7 +62,7 @@ Todas las migraciones **solo añaden** (no borran nada). Se corren solas al publ
 - `GET /api/modules` — módulo actual, progreso, si ya puede hacer la prueba, y la lista de Repaso.
 - `GET /api/modules/{n}/pack` — el contenido para guardar en el teléfono (palabras, traducción, definición fácil, frase corta y su traducción, tu progreso por palabra y una `version` para saber cuándo volver a bajarlo). Los audios no van dentro: el teléfono los pide a `GET /api/tts` y los guarda. Solo el actual, el siguiente si vas por el 80 %, o los ya pasados/saltados (repaso).
 - `POST /api/modules/{n}/test` y `/test/answer` — la prueba hablada, calificando solo la palabra.
-- `POST /api/words/{word}/speak-review` — el repaso hablado: voz → texto → ¿está la palabra (o una forma suya)? → ¿sentido correcto? (IA con tope; si no, palabras clave) → nota de pronunciación de esa palabra → nota FSRS (mal = `again`, a medias = `hard`, bien pero mala pronunciación = `hard` + consejo, bien = `good`). La gramática del resto solo da un consejo opcional.
+- `POST /api/words/{word}/speak-review` — el repaso hablado: voz → texto → ¿está la palabra (o una forma suya)? → ¿sentido correcto? (IA con tope; si no, palabras clave) → nota de pronunciación de esa palabra → nota FSRS (mal = `again`, a medias = `hard`, bien pero mala pronunciación = `hard` + consejo, bien = `good`). La gramática del resto solo da un consejo opcional. Hecho (F4, servidor): `{mode: say|explain, heard | audio, word_score?}`; el audio solo pasa por Whisper local y la nota de pronunciación la manda la app (`word_score`, p. ej. de `/words/{word}/pronunciation`); el servidor no llama a Azure aquí. Topes en `config/modules.php` → `speak_review`.
 - `PUT /api/settings` — palabras al día (5–40) y ajuste automático.
 - `GET /api/coach` — el informe de la semana.
 - Interruptor `W2W_MODULES=off|testers|on`: **primero solo para ti**.
@@ -102,6 +102,7 @@ Cada fase lleva sus pruebas (servidor y app con repositorios falsos).
 8. **Alumnos de hoy: `daily_new` 10 → 20 automático; otro número se respeta.** ¿De acuerdo?
 9. **¿La web tiene módulos?** → Solo la tarjeta del módulo; la prueba y el repaso hablado, más adelante.
 10. **Encendido:** primero **solo tú** 1–2 semanas, luego todos.
+11. **(16-dic, idea de Reynaldo) «Mira y dilo»**: tercer tipo de pregunta del repaso hablado, solo para palabras que se pueden dibujar. Se empieza con el **emoji** que ya tiene la palabra (gratis, sin peso, sin internet); fotos de verdad más adelante si funciona. Se aceptan sinónimos cercanos (*dog* / *puppy*) con la misma corrección. Va con la F4 o justo después.
 
 ## Riesgos y lo que no se puede probar aquí
 - **Cuota gratis de Azure** (5 h de audio al mes): con 20 palabras al día y repaso hablado, con pocos alumnos se acaba. Después entra Whisper + Brainy local, que puede **dar notas de más**. Vigilar el uso.

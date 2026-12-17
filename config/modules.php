@@ -19,4 +19,12 @@ return [
     // Carry-over: daily_new equal to this (the old default) becomes `new_daily` with automatic pace.
     'old_daily_default' => 10,
     'new_daily' => 20,
+
+    // Spoken review (F4, POST /api/words/{word}/speak-review). Only the target word is graded.
+    'speak_review' => [
+        'daily_ai' => (int) env('W2W_SPEAK_REVIEW_DAILY_AI', 40),            // AI meaning checks per learner per day
+        'global_daily_ai' => (int) env('W2W_SPEAK_REVIEW_GLOBAL_DAILY_AI', 800), // all learners together
+        'weak_pronunciation' => (int) env('W2W_SPEAK_REVIEW_WEAK_PRON', 70),   // word score below this = hard + tip
+        'max_answer_chars' => 400,
+    ],
 ];

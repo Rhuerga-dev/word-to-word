@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\SpanishController;
 use App\Http\Controllers\Api\SpeakingController;
+use App\Http\Controllers\Api\SpeakReviewController;
 use App\Http\Controllers\Api\StudyController;
 use App\Http\Controllers\Api\SuggestionController;
 use App\Http\Controllers\Api\TtsController;
@@ -80,6 +81,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/words/{word}/learn', [StudyController::class, 'learn']);
     Route::post('/words/{word}/review', [StudyController::class, 'review']);
+    // Spoken review (plan-modulos F4): only with modules on (404 otherwise).
+    Route::post('/words/{word}/speak-review', [SpeakReviewController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/words/{word}/ear', [EarController::class, 'answer'])->middleware('throttle:120,1');
     Route::get('/ear', [EarController::class, 'index']);
     Route::get('/words/lookup', [EarController::class, 'lookup'])->middleware('throttle:60,1');

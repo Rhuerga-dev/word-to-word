@@ -107,10 +107,14 @@ class BrainyTeach
         ];
     }
 
-    /** @return array{0: string, 1: string} [right|partly|wrong, ai|keywords] */
-    public function grade(User $user, string $word, string $definition, string $long, string $gloss, string $translation, string $heard): array
+    /**
+     * $aiTurn reserves one AI grading under the caller's own caps (null = Brainy's caps in `pets`).
+     *
+     * @return array{0: string, 1: string} [right|partly|wrong, ai|keywords]
+     */
+    public function grade(User $user, string $word, string $definition, string $long, string $gloss, string $translation, string $heard, ?callable $aiTurn = null): array
     {
-        if ($this->claude->enabled() && $this->takeAiTurn($user)) {
+        if ($this->claude->enabled() && ($aiTurn ? $aiTurn($user) : $this->takeAiTurn($user))) {
             try {
                 return [$this->claude->gradeDefinition($word, trim($definition.($long !== '' && $long !== $definition ? " / {$long}" : '')), $heard, $user->cefr_level), 'ai'];
             } catch (Throwable $e) {
@@ -170,16 +174,26 @@ class BrainyTeach
         if ($shared >= 2) {
             return 'right';
         }
+        if (self::saidTranslation($translation, $heard)) {
+            return 'partly';
+        }
+
+        return $shared === 1 ? 'partly' : 'wrong';
+    }
+
+    /** Did the answer contain one of the Spanish translations (accents ignored, 3+ letters, whole words)? */
+    public static function saidTranslation(string $translation, string $heard): bool
+    {
         $plain = fn (string $t) => trim(preg_replace('/[^a-zñ ]+/', ' ', strtr(mb_strtolower($t), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u'])));
         $es = array_filter(array_map($plain, preg_split('/[,;\/]/', $translation) ?: []), fn ($t) => mb_strlen($t) >= 3);
         $answer = ' '.preg_replace('/\s+/', ' ', $plain($heard)).' ';
         foreach ($es as $t) {
             if (str_contains($answer, ' '.$t.' ')) {
-                return 'partly';
+                return true;
             }
         }
 
-        return $shared === 1 ? 'partly' : 'wrong';
+        return false;
     }
 
     /** What Brainy says back (easy English). When it understood, it tries the word in the example sentence. */
