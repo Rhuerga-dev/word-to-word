@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/tr.dart';
@@ -61,7 +61,7 @@ class _ServerTeachApi implements BrainyTeachApi {
 
 final brainyTeachApiProvider = Provider<BrainyTeachApi>((ref) => _ServerTeachApi(ref.watch(petRepositoryProvider)));
 
-class BrainyTeachController extends AutoDisposeNotifier<TeachState> {
+class BrainyTeachController extends Notifier<TeachState> {
   bool _gone = false;
 
   @override
@@ -182,7 +182,7 @@ class _BrainyTeachPageState extends ConsumerState<BrainyTeachPage> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(brainyTeachProvider);
-    final pet = ref.watch(petProvider).valueOrNull ?? widget.pet;
+    final pet = ref.watch(petProvider).value ?? widget.pet;
     final r = s.result;
     final says = switch (s.phase) {
       TeachPhase.loading => null,

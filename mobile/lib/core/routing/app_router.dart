@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +13,8 @@ import '../../features/settings/presentation/settings_page.dart';
 import '../../features/session/data/session_plan.dart';
 import '../../features/session/presentation/session_page.dart';
 import '../../features/today/presentation/today_page.dart';
+import '../../features/verbs/data/verbs.dart';
+import '../../features/verbs/presentation/verbs_page.dart';
 import '../../features/words/presentation/words_page.dart';
 import 'routes.dart';
 import '../widgets/w2w_loader.dart';
@@ -25,10 +27,30 @@ String? authRedirect({required bool loading, required bool loggedIn, required St
   return null;
 }
 
+/// Irregular verbs: the list, the game and one family. Without the right `extra`
+/// (for example from a link), the child pages go back to the list.
+GoRoute verbsRoute({GlobalKey<NavigatorState>? parentNavigatorKey}) => GoRoute(
+      path: Routes.verbs,
+      parentNavigatorKey: parentNavigatorKey,
+      builder: (_, _) => const VerbsPage(),
+      routes: [
+        GoRoute(
+          path: 'game',
+          redirect: (_, state) => state.extra is VerbsData ? null : Routes.verbs,
+          builder: (_, state) => VerbsGamePage(data: state.extra! as VerbsData),
+        ),
+        GoRoute(
+          path: 'family',
+          redirect: (_, state) => state.extra is VerbFamily ? null : Routes.verbs,
+          builder: (_, state) => VerbFamilyPage(family: state.extra! as VerbFamily),
+        ),
+      ],
+    );
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Cuando cambia la sesión (entrar, salir, token caducado), el router vuelve a decidir.
   final refresh = ValueNotifier(0);
-  ref.listen(authControllerProvider, (_, __) => refresh.value++);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
   final rootKey = GlobalKey<NavigatorState>();
 
@@ -38,24 +60,25 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
-      return authRedirect(loading: auth.isLoading && !auth.hasValue, loggedIn: auth.valueOrNull != null, location: state.matchedLocation);
+      return authRedirect(loading: auth.isLoading && !auth.hasValue, loggedIn: auth.value != null, location: state.matchedLocation);
     },
     routes: [
-      GoRoute(path: Routes.splash, builder: (_, __) => const W2WLoadingScreen()),
-      GoRoute(path: Routes.login, builder: (_, __) => const LoginPage()),
+      GoRoute(path: Routes.splash, builder: (_, _) => const W2WLoadingScreen()),
+      GoRoute(path: Routes.login, builder: (_, _) => const LoginPage()),
       StatefulShellRoute.indexedStack(
-        builder: (_, __, shell) => HomeShell(shell: shell),
+        builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: Routes.today, builder: (_, __) => const TodayPage())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.path, builder: (_, __) => const PathPage())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.practice, builder: (_, __) => const PracticePage())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.progress, builder: (_, __) => const ProgressPage())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.settings, builder: (_, __) => const SettingsPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.today, builder: (_, _) => const TodayPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.path, builder: (_, _) => const PathPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.practice, builder: (_, _) => const PracticePage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.progress, builder: (_, _) => const ProgressPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage())]),
         ],
       ),
-      GoRoute(path: Routes.words, parentNavigatorKey: rootKey, builder: (_, __) => const WordsPage()),
-      GoRoute(path: Routes.pet, parentNavigatorKey: rootKey, builder: (_, __) => const PetPage()),
-      GoRoute(path: Routes.classicToday, parentNavigatorKey: rootKey, builder: (_, __) => const ClassicTodayPage()),
+      GoRoute(path: Routes.words, parentNavigatorKey: rootKey, builder: (_, _) => const WordsPage()),
+      GoRoute(path: Routes.pet, parentNavigatorKey: rootKey, builder: (_, _) => const PetPage()),
+      GoRoute(path: Routes.classicToday, parentNavigatorKey: rootKey, builder: (_, _) => const ClassicTodayPage()),
+      verbsRoute(parentNavigatorKey: rootKey),
       GoRoute(
         path: Routes.session,
         parentNavigatorKey: rootKey,

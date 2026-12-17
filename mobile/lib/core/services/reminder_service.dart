@@ -59,7 +59,7 @@ class ReminderService {
   Future<void> _init() async {
     if (_ready) return;
     tzdata.initializeTimeZones(); // las horas se programan como instantes absolutos (UTC)
-    await _plugin.initialize(const InitializationSettings(
+    await _plugin.initialize(settings: const InitializationSettings(
       android: AndroidInitializationSettings('ic_stat_mic'),
       iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
     ));
@@ -93,18 +93,18 @@ class ReminderService {
       await _init();
       // Solo los suyos: los avisos de Brainy (syncBrainy) van aparte.
       for (var i = 0; i < days; i++) {
-        await _plugin.cancel(_firstId + i);
+        await _plugin.cancel(id: _firstId + i);
       }
       if (!enabled) return;
       final texts = messages(_petName);
       for (final (i, at) in nextTimes(DateTime.now(), time ?? '19:00', studiedToday).indexed) {
         final (title, body) = texts[at.day % texts.length];
         await _plugin.zonedSchedule(
-          _firstId + i,
-          title,
-          body,
-          tz.TZDateTime.from(at, tz.UTC),
-          NotificationDetails(android: _channel, iOS: const DarwinNotificationDetails()),
+          id: _firstId + i,
+          title: title,
+          body: body,
+          scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+          notificationDetails: NotificationDetails(android: _channel, iOS: const DarwinNotificationDetails()),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }
@@ -128,15 +128,15 @@ class ReminderService {
     try {
       await _init();
       for (var i = 0; i < BrainyAlerts.max; i++) {
-        await _plugin.cancel(_brainyFirstId + i);
+        await _plugin.cancel(id: _brainyFirstId + i);
       }
       for (final (i, a) in alerts.take(BrainyAlerts.max).indexed) {
         await _plugin.zonedSchedule(
-          _brainyFirstId + i,
-          a.title,
-          a.body,
-          tz.TZDateTime.from(a.at, tz.UTC),
-          NotificationDetails(android: _brainyChannel, iOS: const DarwinNotificationDetails()),
+          id: _brainyFirstId + i,
+          title: a.title,
+          body: a.body,
+          scheduledDate: tz.TZDateTime.from(a.at, tz.UTC),
+          notificationDetails: NotificationDetails(android: _brainyChannel, iOS: const DarwinNotificationDetails()),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }

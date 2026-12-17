@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart' show FontStyle, FontWeight;
 
 /// Nombre de la variante en test/fonts (fetch.py) → nombre que busca google_fonts.
 const _variant = {
@@ -34,6 +36,23 @@ Future<void> useTestFonts() async {
     final f = files[key] ?? File('build/unit_test_assets/$key');
     return f.existsSync() ? ByteData.sublistView(f.readAsBytesSync()) : null;
   });
+
+  // Load every variant now, before any test draws. If google_fonts loads one lazily while a test runs,
+  // Flutter 3.50 schedules a "system fonts changed" frame after the test and the test fails.
+  for (final key in files.keys) {
+    final m = RegExp(r'^google_fonts/(\w+)-(\w+)\.ttf$').firstMatch(key)!;
+    final family = m.group(1)!.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ');
+    final variant = m.group(2)!;
+    final weight = const {'Medium': 500, 'SemiBold': 600, 'Bold': 700, 'BoldItalic': 700, 'ExtraBold': 800}[variant] ?? 400;
+    try {
+      GoogleFonts.getFont(family,
+          fontWeight: FontWeight.values.firstWhere((w) => w.value == weight),
+          fontStyle: variant.contains('Italic') ? FontStyle.italic : FontStyle.normal);
+    } catch (_) {
+      // A font the app does not use from google_fonts (for example the emoji fallback): nothing to preload.
+    }
+  }
+  await GoogleFonts.pendingFonts();
 
   // Iconos de Material (la fuente "MaterialIcons" del SDK de Flutter).
   final icons = File('${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');

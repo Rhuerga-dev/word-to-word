@@ -38,7 +38,7 @@ final brainyExperimentRepositoryProvider = Provider<BrainyExperimentRepository>(
 /// Sin experimento (el servidor no manda `brainy_default`) no envía nada.
 final brainyExperimentReporterProvider = Provider<void>((ref) {
   if (ref.watch(brainyServerDefaultProvider) == null) return;
-  final mode = ref.watch(brainyModeProvider).valueOrNull;
+  final mode = ref.watch(brainyModeProvider).value;
   if (mode == null) return;
   final changed = ref.read(brainyModeProvider.notifier).changed;
   ref.read(brainyExperimentRepositoryProvider).report(mode: mode, changed: changed);
@@ -59,7 +59,7 @@ class _BrainyOpenedState extends ConsumerState<BrainyOpened> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || ref.read(brainyServerDefaultProvider) == null) return;
-      final mode = ref.read(brainyModeProvider).valueOrNull;
+      final mode = ref.read(brainyModeProvider).value;
       if (mode == null) return;
       ref.read(brainyExperimentRepositoryProvider).opened(mode: mode, changed: ref.read(brainyModeProvider.notifier).changed);
     });

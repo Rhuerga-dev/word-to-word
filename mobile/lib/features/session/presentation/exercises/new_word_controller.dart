@@ -20,11 +20,15 @@ class NewWordState {
 }
 
 /// Palabra nueva: escucharla, decirla y marcarla como aprendida.
-class NewWordController extends AutoDisposeFamilyNotifier<NewWordState, WordCard> {
+class NewWordController extends Notifier<NewWordState> {
+  NewWordController(this.arg);
+
+  /// The family argument this controller was created for.
+  final WordCard arg;
   WordCard get card => arg;
 
   @override
-  NewWordState build(WordCard card) => const NewWordState();
+  NewWordState build() => const NewWordState();
 
   Future<void> learn() async {
     state = const NewWordState(busy: true);

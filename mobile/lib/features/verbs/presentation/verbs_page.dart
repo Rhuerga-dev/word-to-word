@@ -1,17 +1,19 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/tr.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/routing/routes.dart';
 import '../../../core/services/audio_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
 import '../data/verbs.dart';
 
 /// «Verbos irregulares por familias»: the 8 families (learn) and the game «¿De qué familia es?».
-/// Opened from Practicar with a plain Navigator push (no new route). Only existing Material icons (Shorebird patch).
+/// Opened from Practicar at [Routes.verbs]; the game and each family are child routes (see `verbsRoute`).
 class VerbsPage extends ConsumerWidget {
   const VerbsPage({super.key});
 
@@ -30,7 +32,7 @@ class VerbsPage extends ConsumerWidget {
                   FilledButton.icon(
                     icon: const Icon(Icons.play_arrow),
                     label: Text(tr('Jugar: ¿De qué familia es?')),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerbsGamePage(data: d))),
+                    onPressed: () => context.push(Routes.verbsGame, extra: d),
                   ),
                   const SizedBox(height: 14),
                   for (final f in d.families)
@@ -42,7 +44,7 @@ class VerbsPage extends ConsumerWidget {
                         title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(f.pattern),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerbFamilyPage(family: f))),
+                        onTap: () => context.push(Routes.verbsFamily, extra: f),
                       ),
                     ),
                 ]),

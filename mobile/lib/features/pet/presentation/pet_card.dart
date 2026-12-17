@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,7 +16,7 @@ class PetCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pet = ref.watch(petProvider).valueOrNull;
+    final pet = ref.watch(petProvider).value;
     if (pet == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),

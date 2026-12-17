@@ -69,7 +69,7 @@ class AuthController extends AsyncNotifier<UserProfile?> {
 
   /// Actualiza solo la escalera de español (contador de usos, escalón).
   void setSpanish(SpanishInfo s) {
-    final p = state.valueOrNull;
+    final p = state.value;
     if (p != null) state = AsyncData(p.withSpanish(s));
   }
 }
@@ -77,4 +77,4 @@ class AuthController extends AsyncNotifier<UserProfile?> {
 final authControllerProvider = AsyncNotifierProvider<AuthController, UserProfile?>(AuthController.new);
 
 /// La escalera de español del alumno (escalón 1 si aún no hay sesión).
-final spanishProvider = Provider<SpanishInfo>((ref) => ref.watch(authControllerProvider).valueOrNull?.spanish ?? const SpanishInfo());
+final spanishProvider = Provider<SpanishInfo>((ref) => ref.watch(authControllerProvider).value?.spanish ?? const SpanishInfo());

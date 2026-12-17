@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/tr.dart';
 import '../data/pet.dart';
@@ -77,7 +77,7 @@ class _PetFigureState extends State<PetFigure> with SingleTickerProviderStateMix
           dimension: widget.size,
           child: AnimatedBuilder(
             animation: _clock,
-            builder: (_, __) => CustomPaint(painter: PetPainter(p, _clock.isAnimating ? _clock.value : null, fit: widget.fit, signals: _clock.isAnimating ? _signals : null, birth: widget.birth)),
+            builder: (_, _) => CustomPaint(painter: PetPainter(p, _clock.isAnimating ? _clock.value : null, fit: widget.fit, signals: _clock.isAnimating ? _signals : null, birth: widget.birth)),
           ),
         ),
       ),

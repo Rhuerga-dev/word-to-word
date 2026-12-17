@@ -107,7 +107,7 @@ final brainyTalkApiProvider = Provider<BrainyTalkApi>((ref) => _ServerTalkApi(re
 
 /// "Talk with Brainy": tap the mic, say something in English, Brainy answers in its bubble and out loud.
 /// Talking cares for it (the server gives the hearts); the hearts refresh after each turn.
-class BrainyTalkController extends AutoDisposeNotifier<BrainyTalkState> {
+class BrainyTalkController extends Notifier<BrainyTalkState> {
   /// The server accepts up to 20 messages per turn.
   static const maxHistory = 20;
 
@@ -116,9 +116,12 @@ class BrainyTalkController extends AutoDisposeNotifier<BrainyTalkState> {
     // Leaving the screen closes the speaking session (it counts as minutes spoken).
     // The api is taken now: providers can't be read while this one is being disposed.
     final api = ref.read(brainyTalkApiProvider);
+    // Riverpod 3 forbids reading `state` inside onDispose, so keep the last state at hand.
+    var last = const BrainyTalkState();
+    listenSelf((_, next) => last = next);
     ref.onDispose(() {
-      final id = state.sessionId;
-      if (id != null && state.messages.any((m) => m.me)) {
+      final id = last.sessionId;
+      if (id != null && last.messages.any((m) => m.me)) {
         api.finish(id).catchError((Object _) {});
       }
     });

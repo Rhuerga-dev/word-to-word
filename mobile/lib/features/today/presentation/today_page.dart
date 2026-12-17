@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,8 +37,8 @@ class TodayPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Modo Brainy (apagado por defecto): la pestaña principal es la mascota. Si no se puede
     // enseñar (servidor viejo, sin datos), sale la pantalla de siempre.
-    if (!classic && (ref.watch(brainyModeProvider).valueOrNull ?? false)) {
-      final pet = ref.watch(petProvider).valueOrNull;
+    if (!classic && (ref.watch(brainyModeProvider).value ?? false)) {
+      final pet = ref.watch(petProvider).value;
       if (pet?.care != null) return BrainyOpened(child: PetHome(pet: pet!)); // cuenta la apertura para el experimento A/B
     }
     final today = ref.watch(todayProvider);
@@ -47,7 +47,7 @@ class TodayPage extends ConsumerWidget {
       onRetry: () => ref.invalidate(todayProvider),
       data: (d) => RefreshIndicator(
         onRefresh: () => ref.refresh(todayProvider.future),
-        child: _TodayBody(d: d, path: ref.watch(pathProvider).valueOrNull),
+        child: _TodayBody(d: d, path: ref.watch(pathProvider).value),
       ),
     );
   }
@@ -69,7 +69,7 @@ class _TodayBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final xp = d.xp;
-    final name = ref.watch(authControllerProvider).valueOrNull?.firstName ?? '';
+    final name = ref.watch(authControllerProvider).value?.firstName ?? '';
     final handsFree = ref.watch(handsFreeProvider.select((h) => h.on));
     final cards = d.reviews.length + d.newCards.length;
     final hour = DateTime.now().hour;
@@ -113,7 +113,7 @@ class _TodayBody extends ConsumerWidget {
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: Text(tr('Manos libres'), style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(switch (ref.watch(headphonesProvider).valueOrNull) {
+          subtitle: Text(switch (ref.watch(headphonesProvider).value) {
             final String phones => '${tr('Auriculares conectados')}: $phones',
             _ => tr('La app habla, te escucha y sigue sola. Ideal con AirPods.'),
           }),
@@ -149,7 +149,7 @@ class _TodayBody extends ConsumerWidget {
           ]),
         ),
         // Hasta que elija su profesión: la app le pregunta a qué se dedica.
-        if (ref.watch(authControllerProvider).valueOrNull?.profession == null) ...[
+        if (ref.watch(authControllerProvider).value?.profession == null) ...[
           const SizedBox(height: 12),
           const ProfessionCard(onlyIfMissing: true),
         ],

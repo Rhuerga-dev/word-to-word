@@ -1,5 +1,5 @@
 // Practicar: lo que un curso no tiene (taller de sonidos del inglés, narración) no se ofrece.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/features/practice/data/practice_repository.dart';
@@ -12,7 +12,7 @@ import 'support/test_fonts.dart';
 
 TodayData _today(List<String>? steps) => TodayData.fromJson({
       'xp': {'xp': 0, 'goal': 100},
-      'plan': {'reviews': <Object>[], 'new': <Object>[], 'sounds': <Object>[], 'mistakes': <Object>[], if (steps != null) 'steps': steps},
+      'plan': {'reviews': <Object>[], 'new': <Object>[], 'sounds': <Object>[], 'mistakes': <Object>[], 'steps': ?steps},
     });
 
 Future<void> _open(WidgetTester tester, List<String>? steps) async {

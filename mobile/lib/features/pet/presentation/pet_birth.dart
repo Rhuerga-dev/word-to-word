@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -157,7 +157,7 @@ class _PetBirthPageState extends ConsumerState<PetBirthPage> with TickerProvider
           },
           child: Stack(children: [
             // El cielo: estrellas que parpadean detrás de todo, a pantalla completa.
-            Positioned.fill(child: RepaintBoundary(child: AnimatedBuilder(animation: _sky, builder: (_, __) => CustomPaint(painter: _SkyPainter(_sky.value))))),
+            Positioned.fill(child: RepaintBoundary(child: AnimatedBuilder(animation: _sky, builder: (_, _) => CustomPaint(painter: _SkyPainter(_sky.value))))),
             SafeArea(
             child: Center(
               child: SingleChildScrollView(

@@ -5,7 +5,7 @@ import '../../features/auth/presentation/auth_controller.dart';
 
 /// Lo que el servidor propone para este alumno (experimento A/B, `brainy_default` de GET /me).
 /// null = sin experimento o servidor viejo: el Modo Brainy nace apagado, como siempre.
-final brainyServerDefaultProvider = Provider<bool?>((ref) => ref.watch(authControllerProvider).valueOrNull?.brainyDefault);
+final brainyServerDefaultProvider = Provider<bool?>((ref) => ref.watch(authControllerProvider).value?.brainyDefault);
 
 /// Ajuste «Modo Brainy»: la pantalla principal es la mascota y cuidarla es estudiar.
 ///

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,8 +21,8 @@ import 'support/test_fonts.dart';
 
 Map<String, dynamic> _petJson({String name = 'Brainy', bool? named, bool? welcomed, int stage = 0, int points = 0}) => {
       'name': name,
-      if (named != null) 'named': named,
-      if (welcomed != null) 'welcomed': welcomed,
+      'named': ?named,
+      'welcomed': ?welcomed,
       'points': points,
       'stage': {'index': stage, 'key': const ['spark', 'sprout', 'curious', 'chatty', 'wise'][stage], 'count': 5, 'progress': 0.2, 'next': 15},
       'regions': <String, dynamic>{},

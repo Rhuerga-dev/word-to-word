@@ -31,12 +31,16 @@ class SoundState {
 }
 
 /// Sonido débil: decir la palabra hasta que el sonido salga bien (o 3 intentos).
-class SoundController extends AutoDisposeFamilyNotifier<SoundState, SoundStep> {
+class SoundController extends Notifier<SoundState> {
+  SoundController(this.arg);
+
+  /// The family argument this controller was created for.
+  final SoundStep arg;
   String get word => arg.word;
   String get phoneme => arg.phoneme;
 
   @override
-  SoundState build(SoundStep step) => const SoundState();
+  SoundState build() => const SoundState();
 
   /// La técnica de este sonido, para mostrarla (o decirla) cuando no sale.
   List<WordTips> get tips => [if (tipFor(phoneme) != null) WordTips(word, [tipFor(phoneme)!])];

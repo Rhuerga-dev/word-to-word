@@ -101,14 +101,18 @@ class EarState {
 }
 
 /// Oído por escalones: primero escuchar y tocar; después escuchar y repetir, cada vez algo más largo.
-class EarController extends AutoDisposeFamilyNotifier<EarState, EarItem> {
+class EarController extends Notifier<EarState> {
+  EarController(this.arg);
+
+  /// The family argument this controller was created for.
+  final EarItem arg;
   EarItem get item => arg;
 
   /// Intentos para repetir antes de dejarlo para mañana.
   static const maxTries = 2;
 
   @override
-  EarState build(EarItem item) => const EarState();
+  EarState build() => const EarState();
 
   bool get passed => item.isRepeat ? (state.match?.pct ?? 0) >= item.pass : state.chosen == item.answer;
 

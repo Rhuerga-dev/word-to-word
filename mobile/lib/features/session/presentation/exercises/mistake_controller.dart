@@ -54,11 +54,15 @@ class MistakeState {
 }
 
 /// Un error de tus conversaciones: decirlo bien en voz alta (dos intentos).
-class MistakeController extends AutoDisposeFamilyNotifier<MistakeState, Mistake> {
+class MistakeController extends Notifier<MistakeState> {
+  MistakeController(this.arg);
+
+  /// The family argument this controller was created for.
+  final Mistake arg;
   Mistake get mistake => arg;
 
   @override
-  MistakeState build(Mistake mistake) => const MistakeState();
+  MistakeState build() => const MistakeState();
 
   /// Envía lo que dijiste; devuelve false si no se entendió nada.
   Future<bool> _check(Uint8List wav) async {

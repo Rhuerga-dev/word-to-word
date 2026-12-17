@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -46,7 +46,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
-    final pet = ref.watch(petProvider).valueOrNull;
+    final pet = ref.watch(petProvider).value;
     if (pet != null) {
       if (!pet.welcomed) _welcome(pet);
       // Los recordatorios hablan con la voz de la mascota: en cuanto se sabe su nombre, se reprograman.

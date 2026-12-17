@@ -2,9 +2,12 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:word_to_word/core/routing/app_router.dart';
+import 'package:word_to_word/core/routing/routes.dart';
 import 'package:word_to_word/core/network/api_client.dart';
 import 'package:word_to_word/core/services/audio_service.dart';
 import 'package:word_to_word/features/verbs/data/verbs.dart';
@@ -159,5 +162,59 @@ void main() {
 
     expect(find.text('1 de 2'), findsOneWidget);
     expect(find.text('+3 XP'), findsOneWidget);
+  });
+
+  group('navigation (go_router)', () {
+    Future<GoRouter> pumpRouter(WidgetTester tester, {String start = Routes.verbs, Object? extra}) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(initialLocation: start, initialExtra: extra, routes: [verbsRoute()]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          verbsProvider.overrideWith((ref) async => VerbsData.fromJson(_json)),
+          audioProvider.overrideWithValue(_FakeAudio()),
+          verbsRepositoryProvider.overrideWithValue(_FakeRepo()),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ));
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    testWidgets('a family opens on top of the list, and back returns to the list', (tester) async {
+      final router = await pumpRouter(tester);
+      await tester.tap(find.text('Suenan «ot»'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VerbFamilyPage), findsOneWidget);
+      expect(router.state.matchedLocation, Routes.verbsFamily);
+      expect(find.text('El pasado suena «ot».'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(VerbFamilyPage), findsNothing);
+      expect(find.text('Jugar: ¿De qué familia es?'), findsOneWidget);
+    });
+
+    testWidgets('the play button opens the game with the same data', (tester) async {
+      final router = await pumpRouter(tester);
+      await tester.tap(find.text('Jugar: ¿De qué familia es?'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VerbsGamePage), findsOneWidget);
+      expect(router.state.matchedLocation, Routes.verbsGame);
+    });
+
+    testWidgets('without its data (for example from a link) the game and a family go back to the list', (tester) async {
+      await pumpRouter(tester, start: Routes.verbsGame);
+      expect(find.byType(VerbsGamePage), findsNothing);
+      expect(find.byType(VerbsPage), findsOneWidget);
+    });
+
+    testWidgets('a family link without data also goes back to the list', (tester) async {
+      await pumpRouter(tester, start: Routes.verbsFamily, extra: 'not a family');
+      expect(find.byType(VerbFamilyPage), findsNothing);
+      expect(find.byType(VerbsPage), findsOneWidget);
+    });
   });
 }

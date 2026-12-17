@@ -49,7 +49,7 @@ class ShadowState {
 
   /// Promedio de las frases logradas (lo que se manda a la unidad).
   int get avg {
-    final s = [for (final x in scores) if (x != null) x];
+    final s = [for (final x in scores) ?x];
     return s.isEmpty ? 0 : (s.reduce((a, b) => a + b) / s.length).round();
   }
 
@@ -84,11 +84,15 @@ class ShadowState {
 
 /// Shadowing: escuchar una frase y repetirla copiando el ritmo; el servidor la puntúa (Azure).
 /// Con unidad del Camino, al terminar marca el paso con el promedio.
-class ShadowingController extends AutoDisposeFamilyNotifier<ShadowState, ShadowStep> {
+class ShadowingController extends Notifier<ShadowState> {
+  ShadowingController(this.arg);
+
+  /// The family argument this controller was created for.
+  final ShadowStep arg;
   String? get unitId => arg.unitId;
 
   @override
-  ShadowState build(ShadowStep step) {
+  ShadowState build() {
     Future.microtask(_load);
     return const ShadowState();
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/tr.dart';
@@ -38,7 +38,7 @@ class _PickerState extends ConsumerState<_Picker> {
   @override
   void initState() {
     super.initState();
-    final p = ref.read(authControllerProvider).valueOrNull;
+    final p = ref.read(authControllerProvider).value;
     _profession = p?.profession;
     _goal = p?.goal;
   }
@@ -113,9 +113,9 @@ class ProfessionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(authControllerProvider).valueOrNull;
+    final p = ref.watch(authControllerProvider).value;
     if (p == null || (onlyIfMissing && p.profession != null)) return const SizedBox.shrink();
-    final options = p.profession == null ? null : ref.watch(_optionsProvider).valueOrNull;
+    final options = p.profession == null ? null : ref.watch(_optionsProvider).value;
     final current = options?.$1.where((o) => o.id == p.profession).firstOrNull;
     return Card(
       margin: EdgeInsets.zero,

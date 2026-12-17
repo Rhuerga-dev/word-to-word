@@ -17,6 +17,11 @@ abstract class Routes {
   /// La pantalla «Hoy» de siempre, cuando el Modo Brainy ocupa la pestaña principal.
   static const classicToday = '/today-classic';
 
+  /// Irregular verbs by family. The game gets its VerbsData in `extra`, a family page its VerbFamily.
+  static const verbs = '/verbs';
+  static const verbsGame = '/verbs/game';
+  static const verbsFamily = '/verbs/family';
+
   /// La sesión recibe su SessionPlan en `extra`.
   static const session = '/session';
 }

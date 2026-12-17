@@ -2,7 +2,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/l10n/strings_en.dart';
@@ -37,8 +37,8 @@ Map<String, dynamic> _pet({Map<String, dynamic>? teach, Map<String, dynamic>? me
         'history': [],
       },
       'talk': {'opener': "Hi! It's Pipo. How is your day going?", 'left': 20, 'limit': 20},
-      if (teach != null) 'teach': teach,
-      if (memory != null) 'memory': memory,
+      'teach': ?teach,
+      'memory': ?memory,
     };
 
 const _borrow = TeachWord(id: 7, word: 'borrow', question: 'What does "borrow" mean? Can you explain it to me in English?', due: 2);
@@ -127,7 +127,7 @@ void main() {
     });
 
     test('hands-free: Brainy asks out loud, listens by itself, and answers with the word', () async {
-      final sub = c.listen(brainyTeachProvider, (_, __) {});
+      final sub = c.listen(brainyTeachProvider, (_, _) {});
       addTearDown(sub.close);
       await c.read(brainyTeachProvider.notifier).start();
       final s = c.read(brainyTeachProvider);
@@ -147,7 +147,7 @@ void main() {
 
     test('silence never counts: it waits for the mic', () async {
       voice.heard = false;
-      final sub = c.listen(brainyTeachProvider, (_, __) {});
+      final sub = c.listen(brainyTeachProvider, (_, _) {});
       addTearDown(sub.close);
       await c.read(brainyTeachProvider.notifier).start();
       final s = c.read(brainyTeachProvider);
@@ -162,7 +162,7 @@ void main() {
 
     test('nothing due: Brainy says thanks and there is no mic', () async {
       api.first = null;
-      final sub = c.listen(brainyTeachProvider, (_, __) {});
+      final sub = c.listen(brainyTeachProvider, (_, _) {});
       addTearDown(sub.close);
       await c.read(brainyTeachProvider.notifier).start();
       expect(c.read(brainyTeachProvider).phase, TeachPhase.empty);
@@ -171,7 +171,7 @@ void main() {
 
     test('a server error (Brainy can not hear) shows the message and lets you try again', () async {
       api.error = ApiException('Brainy no puede oírte ahora. Inténtalo más tarde.', 503);
-      final sub = c.listen(brainyTeachProvider, (_, __) {});
+      final sub = c.listen(brainyTeachProvider, (_, _) {});
       addTearDown(sub.close);
       await c.read(brainyTeachProvider.notifier).start();
       final s = c.read(brainyTeachProvider);

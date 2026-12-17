@@ -12,7 +12,7 @@ enum SuggestionType { idea, bug, other }
 /// La versión de la app, la plataforma y la pantalla se añaden solas: el alumno solo escribe.
 /// Quién la envía lo sabe el servidor por la sesión; aquí nunca se manda el usuario.
 class FeedbackRepository {
-  FeedbackRepository(this._api, {String? platform}) : _platform = platform;
+  FeedbackRepository(this._api, {this._platform});
   final Api _api;
   final String? _platform;
 

@@ -58,7 +58,7 @@ class PetRepository {
   /// One student turn of "Talk with Brainy" (POST /pet/talk). [messages] ends with the student's line.
   /// Throws [ApiException] (status 429 = Brainy is tired: daily limit reached).
   Future<BrainyTurn> talk(List<Map<String, String>> messages, {int? sessionId}) async {
-    final r = asMap(await _api.post('/pet/talk', {'messages': messages, if (sessionId != null) 'session_id': sessionId}));
+    final r = asMap(await _api.post('/pet/talk', {'messages': messages, 'session_id': ?sessionId}));
     final pet = PetState.tryParse(r['pet']);
     if (pet != null) unawaited(_cache.write('pet', r['pet']).catchError((Object _) {}));
     return BrainyTurn(

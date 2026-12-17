@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,7 +70,7 @@ Map<String, dynamic> _pet({Map<String, dynamic>? care, int stage = 1, String key
         'habit': {'count': 4, 'target': 30, 'level': 0.133},
         'links': {'level': 0.096},
       },
-      if (care != null) 'care': care,
+      'care': ?care,
     };
 
 PetState _state({String mood = 'ok', String? form, int stage = 1, bool sick = false, int food = 2}) =>
@@ -405,7 +405,7 @@ void main() {
 
     testWidgets('al volver de un cuidado, Brainy da las gracias', (tester) async {
       await tester.pumpWidget(ProviderScope(
-        overrides: [petThanksProvider.overrideWith((ref) => PetAction.feed)],
+        overrides: [petThanksProvider.overrideWithBuild((ref, notifier) => PetAction.feed)],
         child: MaterialApp(home: Scaffold(body: Center(child: PetWithBubble(pet: _state(mood: 'hungry'))))),
       ));
       expect(find.text('Yum! Thank you!'), findsOneWidget);

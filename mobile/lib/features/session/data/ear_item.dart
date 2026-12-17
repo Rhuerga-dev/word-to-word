@@ -87,7 +87,7 @@ class WordLookup {
   final String word;
   final String? emoji, gloss, easy;
 
-  String get text => [if (emoji != null) emoji!, gloss ?? easy ?? ''].join(' ').trim();
+  String get text => [?emoji, gloss ?? easy ?? ''].join(' ').trim();
 
   factory WordLookup.fromJson(Map<String, dynamic> j) =>
       WordLookup(word: asString(j['word']), emoji: asStringOrNull(j['emoji']), gloss: asStringOrNull(j['gloss']), easy: asStringOrNull(j['easy']));

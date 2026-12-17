@@ -7,9 +7,9 @@ Map<String, dynamic> today({bool? paused, int due = 0, int? at}) => {
       'streak': 1,
       'minutes': 0,
       'plan': {'reviews': [], 'new': [], 'sounds': [], 'speak': 'narrate', 'mistakes': []},
-      if (paused != null) 'new_paused': paused,
+      'new_paused': ?paused,
       'reviews_due': due,
-      if (at != null) 'new_pause_at': at,
+      'new_pause_at': ?at,
     };
 
 void main() {

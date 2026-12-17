@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,7 +12,15 @@ import 'pet_providers.dart';
 import 'pet_texts.dart';
 
 /// Lo último que le hiciste a Brainy y salió bien: lo agradece al volver.
-final petThanksProvider = StateProvider<PetAction?>((ref) => null);
+final petThanksProvider = NotifierProvider<PetThanksNotifier, PetAction?>(PetThanksNotifier.new);
+
+/// Remembers the last care action that worked, so Brainy can thank you for it.
+class PetThanksNotifier extends Notifier<PetAction?> {
+  @override
+  PetAction? build() => null;
+
+  void set(PetAction? action) => state = action;
+}
 
 /// Qué ejercicio toca con cada botón cuando no se puede preguntar al servidor (la misma regla que él usa).
 String petLocalGo(PetAction action, TodayData d) => switch (action) {
@@ -59,13 +67,13 @@ Future<void> runPetCare(BuildContext context, WidgetRef ref, PetAction action) a
     say(petNothingText(action));
     return;
   }
-  ref.read(petThanksProvider.notifier).state = null;
+  ref.read(petThanksProvider.notifier).set(null);
   await context.push(Routes.session, extra: plan);
 
   // De vuelta: si la sesión se terminó (hay más puntos que antes), Brainy lo agradece.
   ref.invalidate(petProvider);
   try {
     final after = await ref.read(todayProvider.future);
-    if (after.xp.xp > today.xp.xp) ref.read(petThanksProvider.notifier).state = action;
+    if (after.xp.xp > today.xp.xp) ref.read(petThanksProvider.notifier).set(action);
   } catch (_) {}
 }

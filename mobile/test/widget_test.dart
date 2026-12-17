@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,10 +13,12 @@ import 'package:word_to_word/core/utils/format.dart';
 import 'package:word_to_word/features/auth/data/user_profile.dart';
 import 'package:word_to_word/features/path/data/path_models.dart';
 import 'package:word_to_word/features/session/data/session_plan.dart';
+import 'package:word_to_word/features/session/data/session_repository.dart';
 import 'package:word_to_word/features/session/data/word_card.dart';
 import 'package:word_to_word/features/session/presentation/exercises/exercise_outcome.dart';
 import 'package:word_to_word/features/session/presentation/session_controller.dart';
 import 'package:word_to_word/features/today/data/today.dart';
+import 'package:word_to_word/features/today/presentation/today_providers.dart';
 
 void main() {
   test('perfil: profesión y objetivo (null si no los eligió) y se conservan al cambiar el español', () {
@@ -84,7 +87,7 @@ void main() {
             'new': [{'id': 2, 'word': 'tiempo', 'mode': 'new'}],
             'sounds': <Object>[],
             'mistakes': <Object>[],
-            if (steps != null) 'steps': steps,
+            'steps': ?steps,
           },
         };
     List<String> kinds(List<String>? steps) =>
@@ -177,7 +180,7 @@ void main() {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final plan = SessionPlan(const [NarrateStep(), NarrateStep()], title: 'x');
-    final sub = c.listen(sessionControllerProvider(plan), (_, __) {});
+    final sub = c.listen(sessionControllerProvider(plan), (_, _) {});
     final ctl = c.read(sessionControllerProvider(plan).notifier);
     ctl.done(const ExerciseOutcome(xp: 5, graded: true, ok: true));
     expect(sub.read().index, 1);
@@ -189,4 +192,39 @@ void main() {
     expect((s.graded, s.right), (2, 1));
     expect(s.result, isNotNull);
   });
+
+  test('closing the session while the server answers still refreshes Today (Riverpod 3: no ref after dispose)', () async {
+    final answer = Completer<SessionResult>();
+    var todayBuilds = 0;
+    final c = ProviderContainer(overrides: [
+      sessionRepositoryProvider.overrideWithValue(_SlowComplete(answer.future)),
+      todayProvider.overrideWith((ref) {
+        todayBuilds++;
+        return Completer<TodayData>().future; // never ends: only the rebuilds matter here
+      }),
+    ]);
+    addTearDown(c.dispose);
+    c.listen(todayProvider, (_, _) {});
+    expect(todayBuilds, 1);
+
+    const plan = SessionPlan([NarrateStep()], daily: true);
+    final sub = c.listen(sessionControllerProvider(plan), (_, _) {});
+    final done = c.read(sessionControllerProvider(plan).notifier).finish();
+    sub.close(); // the student leaves the session screen
+    await Future<void>.delayed(Duration.zero);
+
+    answer.complete(const SessionResult(xpGained: 5));
+    await done; // no UnmountedRefException
+    await Future<void>.delayed(Duration.zero);
+    expect(todayBuilds, 2);
+  });
+}
+
+/// A session repository whose "complete" answers only when the test says so.
+class _SlowComplete extends SessionRepository {
+  _SlowComplete(this._answer) : super(Api(), OfflineCache(Api()));
+  final Future<SessionResult> _answer;
+
+  @override
+  Future<SessionResult> complete() => _answer;
 }

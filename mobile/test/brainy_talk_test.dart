@@ -2,7 +2,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/network/api_client.dart';
@@ -107,7 +107,7 @@ void main() {
     });
 
     test('a turn: record → text → Brainy answers, speaks, and the correction goes under my line', () async {
-      final sub = c.listen(brainyTalkProvider, (_, __) {});
+      final sub = c.listen(brainyTalkProvider, (_, _) {});
       addTearDown(sub.close);
       await c.read(brainyTalkProvider.notifier).tap(pet);
       final s = c.read(brainyTalkProvider);
@@ -126,7 +126,7 @@ void main() {
     });
 
     test('silence does not call Brainy', () async {
-      final sub = c.listen(brainyTalkProvider, (_, __) {});
+      final sub = c.listen(brainyTalkProvider, (_, _) {});
       addTearDown(sub.close);
       voice.heard = false;
       await c.read(brainyTalkProvider.notifier).tap(pet);
@@ -135,7 +135,7 @@ void main() {
     });
 
     test('429: Brainy is tired, the line is taken back and the mic is off', () async {
-      final sub = c.listen(brainyTalkProvider, (_, __) {});
+      final sub = c.listen(brainyTalkProvider, (_, _) {});
       addTearDown(sub.close);
       api.error = ApiException('Brainy está cansado, vuelve mañana.', 429);
       await c.read(brainyTalkProvider.notifier).tap(pet);
@@ -150,7 +150,7 @@ void main() {
     });
 
     test('the history sent is capped at 20 messages', () async {
-      final sub = c.listen(brainyTalkProvider, (_, __) {});
+      final sub = c.listen(brainyTalkProvider, (_, _) {});
       addTearDown(sub.close);
       for (var i = 0; i < 12; i++) {
         await c.read(brainyTalkProvider.notifier).send('line $i', pet.talk!.opener);
@@ -160,7 +160,7 @@ void main() {
     });
 
     test('leaving closes the speaking session', () async {
-      final sub = c.listen(brainyTalkProvider, (_, __) {});
+      final sub = c.listen(brainyTalkProvider, (_, _) {});
       await c.read(brainyTalkProvider.notifier).tap(pet);
       sub.close();
       await Future<void>.delayed(Duration.zero);

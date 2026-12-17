@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,7 +26,7 @@ class HandsFreeBar extends ConsumerWidget {
       HfPhase.idle => ('Manos libres', Icons.headphones),
     };
     final listening = s.phase == HfPhase.listening;
-    final phones = ref.watch(headphonesProvider).valueOrNull;
+    final phones = ref.watch(headphonesProvider).value;
     // Dark bar at the bottom of the screen: white icons on the system navigation bar.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemBars.light,

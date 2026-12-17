@@ -88,11 +88,11 @@ final brainyAlertsProvider = AsyncNotifierProvider<BrainyAlertsSetting, bool>(Br
 /// Mantiene los avisos al día: se reprograman cada vez que llega el estado de la mascota (al abrir la app y al
 /// terminar una sesión) o cambia un ajuste. Sin Modo Brainy, sin el ajuste o sin mascota: se quitan.
 final brainyAlertsSyncProvider = Provider<void>((ref) {
-  final mode = ref.watch(brainyModeProvider).valueOrNull;
-  final wanted = ref.watch(brainyAlertsProvider).valueOrNull;
+  final mode = ref.watch(brainyModeProvider).value;
+  final wanted = ref.watch(brainyAlertsProvider).value;
   final pet = ref.watch(petProvider);
   if (mode == null || wanted == null || pet.isLoading) return; // aún no se sabe: no se toca lo programado
-  final care = pet.valueOrNull?.care;
+  final care = pet.value?.care;
   final on = mode && wanted && care != null;
-  ref.read(reminderServiceProvider).syncBrainy(on ? BrainyAlerts.plan(DateTime.now(), care.alerts, pet.valueOrNull!.name) : const []);
+  ref.read(reminderServiceProvider).syncBrainy(on ? BrainyAlerts.plan(DateTime.now(), care.alerts, pet.value!.name) : const []);
 });

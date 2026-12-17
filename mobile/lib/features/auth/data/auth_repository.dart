@@ -27,9 +27,9 @@ class AuthRepository {
         'name': name,
         'email': email,
         'password': password,
-        if (timezone != null) 'timezone': timezone,
-        if (invite != null) 'invite': invite,
-        if (course != null) 'course': course, // qué quiere aprender (solo si había más de un curso para elegir)
+        'timezone': ?timezone,
+        'invite': ?invite,
+        'course': ?course, // qué quiere aprender (solo si había más de un curso para elegir)
       }))['token']));
 
   /// Los cursos abiertos (GET /config → courses), para elegir uno al registrarse: (código, nombre, idioma que se
@@ -82,7 +82,7 @@ class AuthRepository {
   /// Guarda el recordatorio en el servidor y devuelve el perfil actualizado.
   /// [auto] es opcional: si es null no se manda y el servidor deja el que tenía.
   Future<UserProfile> saveReminder({required bool enabled, required String time, required String timezone, bool? auto}) async =>
-      UserProfile.fromJson(asMap(await _api.put('/reminders', {'enabled': enabled, 'time': time, 'timezone': timezone, if (auto != null) 'auto': auto})));
+      UserProfile.fromJson(asMap(await _api.put('/reminders', {'enabled': enabled, 'time': time, 'timezone': timezone, 'auto': ?auto})));
 
   /// Profesiones y objetivos para elegir.
   Future<(List<ProfileOption>, List<ProfileOption>)> professions() async {

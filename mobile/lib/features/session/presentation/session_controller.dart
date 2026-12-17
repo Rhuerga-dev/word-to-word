@@ -28,7 +28,11 @@ class SessionState {
       );
 }
 
-class SessionController extends AutoDisposeFamilyNotifier<SessionState, SessionPlan> {
+class SessionController extends Notifier<SessionState> {
+  SessionController(this.arg);
+
+  /// The family argument this controller was created for.
+  final SessionPlan arg;
   final started = DateTime.now();
 
   SessionPlan get plan => arg;
@@ -37,7 +41,7 @@ class SessionController extends AutoDisposeFamilyNotifier<SessionState, SessionP
   int get minutes => DateTime.now().difference(started).inMinutes;
 
   @override
-  SessionState build(SessionPlan plan) {
+  SessionState build() {
     // AirPods (Android, si lo activaste): que no se quite la cancelación de ruido cada vez que hablas.
     final airpods = ref.read(airPodsProvider.notifier);
     airpods.sessionStarted();
@@ -65,19 +69,26 @@ class SessionController extends AutoDisposeFamilyNotifier<SessionState, SessionP
 
   Future<void> finish() async {
     state = state.copyWith(ending: true);
-    var result = const SessionResult();
-    if (plan.daily) {
-      try {
-        result = await ref.read(sessionRepositoryProvider).complete();
-      } catch (_) {}
+    // Riverpod 3 forbids using ref after dispose: if the student closes the session while the
+    // server answers, stay alive until the end so the tabs below are still refreshed (as before).
+    final alive = ref.keepAlive();
+    try {
+      var result = const SessionResult();
+      if (plan.daily) {
+        try {
+          result = await ref.read(sessionRepositoryProvider).complete();
+        } catch (_) {}
+      }
+      state = state.copyWith(result: result);
+      // Lo que se ve en las pestañas cambió: que se vuelva a pedir.
+      ref
+        ..invalidate(todayProvider)
+        ..invalidate(pathProvider)
+        ..invalidate(practiceProvider)
+        ..invalidate(progressProvider);
+    } finally {
+      alive.close();
     }
-    state = state.copyWith(result: result);
-    // Lo que se ve en las pestañas cambió: que se vuelva a pedir.
-    ref
-      ..invalidate(todayProvider)
-      ..invalidate(pathProvider)
-      ..invalidate(practiceProvider)
-      ..invalidate(progressProvider);
   }
 }
 

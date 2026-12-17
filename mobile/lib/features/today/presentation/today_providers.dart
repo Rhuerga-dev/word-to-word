@@ -8,7 +8,7 @@ import '../data/today_repository.dart';
 /// Lo que toca hoy. Al cargarlo se reprograma el recordatorio: si ya estudiaste, el de hoy no sale.
 final todayProvider = FutureProvider<TodayData>((ref) async {
   final today = await ref.watch(todayRepositoryProvider).fetch();
-  final reminder = ref.read(authControllerProvider).valueOrNull?.reminder;
+  final reminder = ref.read(authControllerProvider).value?.reminder;
   if (reminder != null) {
     ref.read(reminderServiceProvider).sync(enabled: reminder.enabled, time: reminder.deviceTime, studiedToday: today.studied);
   }

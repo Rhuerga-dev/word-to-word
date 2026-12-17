@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/widgets/mic_button.dart';
@@ -9,11 +9,11 @@ import 'package:word_to_word/features/session/presentation/exercises/conversatio
 
 /// Conversación con el estado fijo (sin micrófono, sin servidor y sin arranque automático).
 class _Fixed extends ConversationController {
-  _Fixed(this.fixed);
+  _Fixed(super.arg, this.fixed);
   final ConvoState fixed;
 
   @override
-  ConvoState build(ConversationStep step) => fixed;
+  ConvoState build() => fixed;
 
   @override
   Future<void> startTap() async {} // el initState no debe llamar al servidor en el test
@@ -30,7 +30,7 @@ List<ConvoMsg> _msgs(int userTurns) => [
 
 Future<void> _pump(WidgetTester tester, ConvoState s) async {
   await tester.pumpWidget(ProviderScope(
-    overrides: [conversationControllerProvider.overrideWith(() => _Fixed(s))],
+    overrides: [conversationControllerProvider.overrideWith2((arg) => _Fixed(arg, s))],
     child: MaterialApp(home: Scaffold(body: ConversationExercise(step: _step, onDone: (_) {}))),
   ));
   await tester.pump(const Duration(milliseconds: 50));

@@ -110,7 +110,7 @@ void main() {
         reminderServiceProvider.overrideWithValue(service),
       ]);
       addTearDown(c.dispose);
-      c.listen(brainyAlertsSyncProvider, (_, __) {});
+      c.listen(brainyAlertsSyncProvider, (_, _) {});
       await c.read(brainyModeProvider.future);
       await c.read(brainyAlertsProvider.future);
       await c.read(petProvider.future);

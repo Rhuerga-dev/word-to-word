@@ -26,7 +26,7 @@ class NarrationState {
 }
 
 /// Narración del día: un minuto hablando sin parar sobre un tema y luego la corrección.
-class NarrationController extends AutoDisposeNotifier<NarrationState> {
+class NarrationController extends Notifier<NarrationState> {
   @override
   NarrationState build() {
     Future.microtask(create);

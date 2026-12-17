@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         audioProvider.overrideWithValue(_FakeAudio()),
-        mistakeControllerProvider.overrideWith(() => _FixedMistake(const MistakeState(drill: _plan, drillDone: true))),
+        mistakeControllerProvider.overrideWith2((arg) => _FixedMistake(arg, const MistakeState(drill: _plan, drillDone: true))),
       ],
       child: MaterialApp(home: Scaffold(body: MistakeExercise(mistake: const Mistake(id: 1, said: 'I have thirty years', correct: 'I am thirty years old'), onDone: (_) {}))),
     ));
@@ -144,8 +144,8 @@ void main() {
 }
 
 class _FixedMistake extends MistakeController {
-  _FixedMistake(this.fixed);
+  _FixedMistake(super.arg, this.fixed);
   final MistakeState fixed;
   @override
-  MistakeState build(Mistake mistake) => fixed;
+  MistakeState build() => fixed;
 }

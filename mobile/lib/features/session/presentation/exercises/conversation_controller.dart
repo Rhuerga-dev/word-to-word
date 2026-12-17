@@ -61,12 +61,16 @@ class ConvoState {
 
 /// Prueba de la unidad: una conversación hablada con la IA en la situación de la unidad.
 /// Al terminar, la IA califica toda la charla y marca el paso de la unidad.
-class ConversationController extends AutoDisposeFamilyNotifier<ConvoState, ConversationStep> {
+class ConversationController extends Notifier<ConvoState> {
+  ConversationController(this.arg);
+
+  /// The family argument this controller was created for.
+  final ConversationStep arg;
   String get unitId => arg.unitId;
   String get scenario => arg.scenario;
 
   @override
-  ConvoState build(ConversationStep step) => const ConvoState();
+  ConvoState build() => const ConvoState();
 
   SessionRepository get _repo => ref.read(sessionRepositoryProvider);
   AppAudio get _audio => ref.read(audioProvider);

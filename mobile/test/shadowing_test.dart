@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/widgets/mic_button.dart';
@@ -9,18 +9,18 @@ import 'package:word_to_word/features/session/presentation/exercises/shadowing_e
 
 /// Shadowing con el estado fijo (sin micrófono ni servidor).
 class _Fixed extends ShadowingController {
-  _Fixed(this.fixed);
+  _Fixed(super.arg, this.fixed);
   final ShadowState fixed;
 
   @override
-  ShadowState build(ShadowStep step) => fixed;
+  ShadowState build() => fixed;
 }
 
 const _step = ShadowStep(unitId: 'u1');
 
 Future<void> _pump(WidgetTester tester, ShadowState s) async {
   await tester.pumpWidget(ProviderScope(
-    overrides: [shadowingControllerProvider.overrideWith(() => _Fixed(s))],
+    overrides: [shadowingControllerProvider.overrideWith2((arg) => _Fixed(arg, s))],
     child: MaterialApp(home: Scaffold(body: ShadowingExercise(step: _step, onDone: (_) {}))),
   ));
   await tester.pump(const Duration(milliseconds: 50));

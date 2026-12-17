@@ -7,7 +7,15 @@ import 'package:path_provider/path_provider.dart';
 import '../network/api_client.dart';
 
 /// true mientras lo que se ve viene de lo guardado (sin conexión).
-final offlineProvider = StateProvider<bool>((ref) => false);
+final offlineProvider = NotifierProvider<OfflineNotifier, bool>(OfflineNotifier.new);
+
+/// Holds whether the data on screen comes from the offline cache.
+class OfflineNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool offline) => state = offline;
+}
 
 /// Caché sin conexión: guarda la última respuesta de cada pantalla y una cola de lo que hiciste sin internet
 /// (notas de fichas, palabras aprendidas) para subirlo en orden al volver.
@@ -80,5 +88,5 @@ class OfflineCache {
 }
 
 final offlineCacheProvider = Provider<OfflineCache>(
-  (ref) => OfflineCache(ref.watch(apiProvider), onOffline: (v) => ref.read(offlineProvider.notifier).state = v),
+  (ref) => OfflineCache(ref.watch(apiProvider), onOffline: (v) => ref.read(offlineProvider.notifier).set(v)),
 );

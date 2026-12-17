@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/widgets/mic_button.dart';
@@ -8,18 +8,18 @@ import 'package:word_to_word/features/session/presentation/exercises/mistake_exe
 
 /// Errores para repasar con el estado fijo (sin micrófono ni servidor).
 class _Fixed extends MistakeController {
-  _Fixed(this.fixed);
+  _Fixed(super.arg, this.fixed);
   final MistakeState fixed;
 
   @override
-  MistakeState build(Mistake mistake) => fixed;
+  MistakeState build() => fixed;
 }
 
 const _m = Mistake(id: 1, said: 'I have 30 years', correct: 'I am 30 years old');
 
 Future<void> _pump(WidgetTester tester, MistakeState s) async {
   await tester.pumpWidget(ProviderScope(
-    overrides: [mistakeControllerProvider.overrideWith(() => _Fixed(s))],
+    overrides: [mistakeControllerProvider.overrideWith2((arg) => _Fixed(arg, s))],
     child: MaterialApp(home: Scaffold(body: MistakeExercise(mistake: _m, onDone: (_) {}))),
   ));
   await tester.pump(const Duration(milliseconds: 50));

@@ -1,5 +1,5 @@
 // Ajustes → «Micrófono de los AirPods» (iPhone): sin audífonos conectados no debe verse activado.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/services/audio_service.dart';

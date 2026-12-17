@@ -65,7 +65,7 @@ void main() {
 
     await c.read(authControllerProvider.notifier).login('ana@example.com', 'secreta123');
 
-    expect(c.read(authControllerProvider).valueOrNull?.name, 'Invitado');
+    expect(c.read(authControllerProvider).value?.name, 'Invitado');
     expect(server.seen['/me'], 'Bearer tok-1');
     expect(await storedToken(), 'tok-1');
   });
@@ -79,7 +79,7 @@ void main() {
       c.read(authControllerProvider.notifier).login('ana@example.com', 'otra'),
       throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Correo o contraseña incorrectos.').having((e) => e.status, 'status', 422)),
     );
-    expect(c.read(authControllerProvider).valueOrNull, isNull);
+    expect(c.read(authControllerProvider).value, isNull);
     expect(await storedToken(), isNull);
   });
 
@@ -103,7 +103,7 @@ void main() {
     server.tokenValid = false;
     await expectLater(c.read(authControllerProvider.notifier).refreshProfile(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));
 
-    expect(c.read(authControllerProvider).valueOrNull, isNull);
+    expect(c.read(authControllerProvider).value, isNull);
     expect(api.token, isNull);
     expect(await storedToken(), isNull);
   });

@@ -19,11 +19,15 @@ class ReviewState {
 }
 
 /// Ficha de repaso: ver la respuesta y ponerse nota (con el dedo o con la voz).
-class ReviewController extends AutoDisposeFamilyNotifier<ReviewState, WordCard> {
+class ReviewController extends Notifier<ReviewState> {
+  ReviewController(this.arg);
+
+  /// The family argument this controller was created for.
+  final WordCard arg;
   WordCard get card => arg;
 
   @override
-  ReviewState build(WordCard card) => const ReviewState();
+  ReviewState build() => const ReviewState();
 
   int get _step => ref.read(spanishProvider).step;
 

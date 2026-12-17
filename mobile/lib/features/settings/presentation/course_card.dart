@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/tr.dart';
@@ -39,7 +39,7 @@ final coursesProvider = FutureProvider<List<CourseOption>>((ref) async {
   try {
     final data = await ref.watch(apiProvider).get('/courses');
     final list = data is Map ? data['courses'] : null;
-    return [if (list is List) for (final c in list) if (CourseOption.tryParse(c) case final o?) o];
+    return [if (list is List) for (final c in list) ?CourseOption.tryParse(c)];
   } catch (_) {
     return const [];
   }
@@ -85,7 +85,7 @@ class _CourseCardState extends ConsumerState<CourseCard> {
 
   @override
   Widget build(BuildContext context) {
-    final courses = ref.watch(coursesProvider).valueOrNull ?? const <CourseOption>[];
+    final courses = ref.watch(coursesProvider).value ?? const <CourseOption>[];
     if (courses.length < 2) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(padding: const EdgeInsets.only(top: 22, bottom: 8), child: Text(tr('Qué aprendes'), style: W.display(19))),

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -62,7 +62,7 @@ class _W2WLoaderState extends State<W2WLoader> with SingleTickerProviderStateMix
         width: bars * barW + (bars - 1) * gap,
         child: AnimatedBuilder(
           animation: _c,
-          builder: (_, __) => Row(
+          builder: (_, _) => Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

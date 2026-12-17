@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,7 +7,6 @@ import '../../../core/routing/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../session/data/session_plan.dart';
-import '../../verbs/presentation/verbs_page.dart';
 import '../data/practice_repository.dart';
 import 'practice_providers.dart';
 import '../../../core/l10n/tr.dart';
@@ -24,7 +23,7 @@ class PracticePage extends ConsumerWidget {
 
     final ph = defaultSound();
     // Lo que el curso no tiene (en el de español: el taller de sonidos del inglés y la narración) no se ofrece.
-    final today = ref.watch(todayProvider).valueOrNull;
+    final today = ref.watch(todayProvider).value;
     bool has(String step) => today?.has(step) ?? true;
     return AsyncView<PracticeData>(
       value: ref.watch(practiceProvider),
@@ -58,7 +57,7 @@ class PracticePage extends ConsumerWidget {
               () => context.push(Routes.words)),
           // Irregular verbs by family (learn + game). Existing icon: a new one would not ship in a Shorebird patch.
           _tile(Icons.lightbulb_outline, tr('Verbos irregulares'), tr('Por familias: aprende y juega'),
-              () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const VerbsPage()))),
+              () => context.push(Routes.verbs)),
           if (has('sound'))
             _tile(Icons.track_changes, tr('Pronunciación'), '/$ph/ · ${soundWords[ph]!.join(', ')}', () => run(SessionPlan.sound(ph).steps, tr('Sonido'))),
           const SizedBox(height: 14),

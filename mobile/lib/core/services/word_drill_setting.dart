@@ -26,4 +26,4 @@ class WordDrillSetting extends AsyncNotifier<bool> {
 final wordDrillSettingProvider = AsyncNotifierProvider<WordDrillSetting, bool>(WordDrillSetting.new);
 
 /// Lo que hay ahora (mientras carga, sí).
-bool wordDrillOn(Ref ref) => ref.read(wordDrillSettingProvider).valueOrNull ?? true;
+bool wordDrillOn(Ref ref) => ref.read(wordDrillSettingProvider).value ?? true;

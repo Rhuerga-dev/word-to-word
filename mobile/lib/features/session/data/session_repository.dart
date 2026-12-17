@@ -147,7 +147,7 @@ class SessionRepository {
   /// Puntuación (0–100) del sonido [phoneme] al decir [word].
   /// Sin [phoneme], la nota de toda la pronunciación de [word] (una palabra o un trozo de frase).
   Future<int> assess(String word, String? phoneme, Uint8List wav) async {
-    final r = asMap(await _api.upload('/pronunciation/assess', wav, fields: {'text': word, if (phoneme != null) 'phoneme': phoneme}));
+    final r = asMap(await _api.upload('/pronunciation/assess', wav, fields: {'text': word, 'phoneme': ?phoneme}));
     return asInt(r['target_score'] ?? r['score']);
   }
 

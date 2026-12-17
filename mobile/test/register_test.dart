@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -128,7 +128,7 @@ void main() {
     expect(server.registered?['invite'], 'FAMILIA');
     expect(server.registered?['email'], 'ana@example.com');
     expect(server.registered?['timezone'], 'Europe/Madrid');
-    expect(c.read(authControllerProvider).valueOrNull?.name, 'Invitado');
+    expect(c.read(authControllerProvider).value?.name, 'Invitado');
   });
 
   testWidgets('código mal: el error sale debajo del campo, sin repetirlo arriba', (tester) async {
@@ -137,7 +137,7 @@ void main() {
     await fill(tester, 'w2w-0000-0000');
 
     expect(find.text('Código de invitación no válido.'), findsOneWidget);
-    expect(c.read(authControllerProvider).valueOrNull, isNull);
+    expect(c.read(authControllerProvider).value, isNull);
   });
 
   testWidgets('registro cerrado (503): muestra el mensaje del servidor', (tester) async {

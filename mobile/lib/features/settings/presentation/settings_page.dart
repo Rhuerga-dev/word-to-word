@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/env.dart';
@@ -32,7 +32,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Para no avisar hoy si ya hablaste; si el progreso aún no cargó, se supone que no.
-    final studiedToday = (ref.watch(progressProvider).valueOrNull?.progress.speakingToday ?? 0) > 0;
+    final studiedToday = (ref.watch(progressProvider).value?.progress.speakingToday ?? 0) > 0;
     return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
       Row(children: [
         Expanded(child: Text(tr('Ajustes'), style: W.display(26))),
@@ -117,7 +117,7 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
     try {
       await auth.saveReminder(enabled: on, time: time, timezone: await rem.timezoneName(), auto: auto);
       // El servidor responde con el perfil: si es automático trae la hora habitual, y el teléfono avisa a esa hora + 30 min.
-      final saved = ref.read(authControllerProvider).valueOrNull?.reminder ?? Reminder(enabled: on, time: time);
+      final saved = ref.read(authControllerProvider).value?.reminder ?? Reminder(enabled: on, time: time);
       await rem.sync(enabled: on, time: saved.deviceTime, studiedToday: widget.studiedToday);
       _msg = on && !saved.auto ? tr('Te avisaremos a las {0} si no has estudiado.', [time]) : '';
     } catch (e) {
@@ -138,7 +138,7 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
 
   @override
   Widget build(BuildContext context) {
-    final r = ref.watch(authControllerProvider).valueOrNull?.reminder ?? const Reminder(enabled: false, time: '19:00');
+    final r = ref.watch(authControllerProvider).value?.reminder ?? const Reminder(enabled: false, time: '19:00');
     return Card(
       child: Column(children: [
         SwitchListTile(
@@ -350,7 +350,7 @@ class AirPodsMicCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(airPodsMicProvider).valueOrNull ?? true;
+    final on = ref.watch(airPodsMicProvider).value ?? true;
     final phones = ref.watch(headphonesProvider);
     // Solo se da por «sin audífonos» cuando ya se sabe; mientras se averigua (o si falla), se enseña la preferencia.
     final none = phones.hasValue && phones.value == null;
@@ -380,7 +380,7 @@ class HeadsetMicCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(headsetMicProvider).valueOrNull ?? false;
+    final on = ref.watch(headsetMicProvider).value ?? false;
     final phones = ref.watch(headphonesProvider);
     final none = phones.hasValue && phones.value == null;
     return Card(
@@ -467,7 +467,7 @@ class _WordDrillCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(wordDrillSettingProvider).valueOrNull ?? true;
+    final on = ref.watch(wordDrillSettingProvider).value ?? true;
     return Card(
       child: SwitchListTile(
         key: const ValueKey('word-drill-switch'),
@@ -486,7 +486,7 @@ class _PetNameCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pet = ref.watch(petProvider).valueOrNull;
+    final pet = ref.watch(petProvider).value;
     if (pet == null) return const SizedBox.shrink();
     return Card(
       child: ListTile(
@@ -506,7 +506,7 @@ class _PetColorCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pet = ref.watch(petProvider).valueOrNull;
+    final pet = ref.watch(petProvider).value;
     if (pet == null) return const SizedBox.shrink();
     return Card(
       child: ListTile(
@@ -561,7 +561,7 @@ class _PetMemoryCardState extends ConsumerState<_PetMemoryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final memory = ref.watch(petProvider).valueOrNull?.memory;
+    final memory = ref.watch(petProvider).value?.memory;
     if (memory == null || memory.isEmpty) return const SizedBox.shrink();
     return Card(
       key: const ValueKey('pet-memory-card'),
@@ -588,8 +588,8 @@ class _BrainyModeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(brainyModeProvider).valueOrNull ?? false;
-    final alerts = ref.watch(brainyAlertsProvider).valueOrNull ?? true;
+    final on = ref.watch(brainyModeProvider).value ?? false;
+    final alerts = ref.watch(brainyAlertsProvider).value ?? true;
     // Para que los avisos se vean hace falta el permiso de notificaciones: se pide al encender.
     void askPermission() => ref.read(reminderServiceProvider).requestPermission().catchError((_) => false);
     return Card(

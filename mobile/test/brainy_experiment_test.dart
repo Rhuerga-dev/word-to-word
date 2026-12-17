@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:word_to_word/core/network/api_client.dart';
@@ -142,7 +142,7 @@ void main() {
     test('informa del modo real al entrar y otra vez cuando el alumno lo cambia', () async {
       final server = _Server();
       final c = _app(serverDefault: true, server: server);
-      c.listen(brainyExperimentReporterProvider, (_, __) {});
+      c.listen(brainyExperimentReporterProvider, (_, _) {});
       await c.read(brainyModeProvider.future);
       await _settle();
 
