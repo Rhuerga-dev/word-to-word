@@ -38,3 +38,6 @@ Schedule::command('db:backup')->dailyAt('03:30')->withoutOverlapping();
 
 // Métricas de uso para el panel (usuarios activos, retención): storage/app/metrics.json.
 Schedule::command('metrics:snapshot')->hourly()->withoutOverlapping();
+
+// Ritmo adaptativo (módulos, F6): una vez por semana sube o baja las palabras nuevas al día. Con W2W_MODULES=off no hace nada.
+Schedule::command('pace:weekly')->weeklyOn(1, '05:00')->withoutOverlapping();

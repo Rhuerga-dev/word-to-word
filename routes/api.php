@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ExperimentController;
 use App\Http\Controllers\Api\I18nController;
 use App\Http\Controllers\Api\LevelController;
 use App\Http\Controllers\Api\ModuleController;
+use App\Http\Controllers\Api\PaceController;
 use App\Http\Controllers\Api\PathController;
 use App\Http\Controllers\Api\PetController;
 use App\Http\Controllers\Api\PetTalkController;
@@ -113,6 +114,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Offline pack of one module (F3): only the current, the next one at the pass percent, or passed/skipped ones.
     Route::get('/modules/{module}/pack', [ModuleController::class, 'pack'])
         ->where('module', '[0-9]{1,5}')->middleware('throttle:60,1');
+    // Adaptive pace (F6): daily_new, automatic on/off and the last change with its reason. 404 when modules are off.
+    Route::get('/pace', [PaceController::class, 'show'])->middleware('throttle:60,1');
     Route::get('/pet', PetController::class)->middleware('throttle:60,1');
     Route::put('/pet/color', [PetController::class, 'recolor'])->middleware('throttle:20,1');
     Route::put('/pet/alerts', [PetController::class, 'alerts'])->middleware('throttle:10,1');

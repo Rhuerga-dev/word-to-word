@@ -8,6 +8,8 @@ use App\Models\Word;
 use App\Services\ClaudeService;
 use App\Services\PronunciationService;
 use App\Services\LevelService;
+use App\Services\ModuleService;
+use App\Services\PaceService;
 use App\Services\SrsService;
 use App\Services\XpService;
 use Illuminate\Http\Request;
@@ -68,14 +70,20 @@ class StudyController extends Controller
         return $this->srs->stats($request->user());
     }
 
-    public function settings(Request $request)
+    public function settings(Request $request, ModuleService $modules, PaceService $pace)
     {
+        // With modules on (plan-modulos F6) daily_new goes through the adaptive pace: 5-40, plus daily_new_auto.
+        $paced = $modules->enabledFor($request->user());
         $data = $request->validate([
-            'daily_new' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'daily_new' => $paced ? ['sometimes', 'integer', 'min:'.$pace->min(), 'max:'.$pace->max()] : ['sometimes', 'integer', 'min:1', 'max:50'],
             'freelance_pack' => ['sometimes', 'boolean'],
             'family' => ['sometimes', 'nullable', Rule::in(array_keys(config('vocab.families')))],
             'xp_goal' => ['sometimes', 'integer', 'min:20', 'max:500'],
-        ]);
+        ] + ($paced ? ['daily_new_auto' => ['sometimes', 'boolean']] : []));
+        if ($paced) {
+            $pace->applySettings($request->user(), $data['daily_new'] ?? null, $data['daily_new_auto'] ?? null);
+            unset($data['daily_new'], $data['daily_new_auto']);
+        }
         $request->user()->update($data);
 
         return $request->user()->profile();
