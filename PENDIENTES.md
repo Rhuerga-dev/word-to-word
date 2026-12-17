@@ -17,6 +17,11 @@ Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Fl
 - **F6** (6b98b99) ritmo: `pace:weekly` lunes 05:00; ±5 (≥90 % y ≥5 días sube; <70 % o >50 atrasados baja); 5–40. `GET /api/pace`; `PUT /api/settings` acepta `daily_new_auto` con módulos encendidos. Umbrales en `config/pace.php`.
 - **F7** (e0f397e) entrenador: `coach:weekly` domingo 18:00 (Nueva York); fallos, pronunciación floja, 5 ejercicios; consejo con IA (1/alumno, 100/app al día, solo con correo verificado) o plantilla. `GET /api/coach` (204 si no hay).
   Preguntas abiertas: ¿informe aunque no estudie?, ¿mejor lunes temprano?, idioma del consejo en el curso de español.
+- **Web** (1041c75, decisión 9): tarjeta del módulo en Hoy (módulo, nivel, barra, dominadas, «ya puedes hacer la prueba en la app», siguiente bloqueado). 404 = no se ve nada. **No vista en un navegador.**
+- **Arreglo** (21910e4): si el nivel está por encima de todos los módulos (C1), el último pasa a ser el actual.
+- **Vista previa en producción (16-dic, sin guardar)**: cuenta 1 → módulo 1, 20/día fijo; cuenta 115 (B1) → 11 aprobados, actual 12; 3 cuentas C1 → actual 29 tras el arreglo; nadie ha empezado (module_progress vacío).
+- **Para encender solo para Reynaldo** (necesita su OK, es producción): añadir `W2W_MODULES=testers` y `MODULE_TESTERS=1` al `.env` de `~/apps/word-to-word`.
+- Idea pendiente para el panel: tabla por alumno (id, palabras, nivel, módulo, último día), sin nombres.
 - **«Mira y dilo»** (428375c, idea 11): `mode=look` en speak-review; ves el emoji y dices la palabra. 253 palabras elegidas a mano con sinónimos (`database/data/look_words.php`); el pack trae `picture`. Sin IA. Reynaldo confirmó (16-dic) que las palabras con el mismo dibujo se acepten entre sí (house/home, film/movie, sea/ocean).
 
 ## Módulos · F1 hecha y PUBLICADA (16-dic-2026, 3fee4c8; migraciones corridas tras copia en ~/Backups/w2w) — interruptor APAGADO
