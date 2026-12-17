@@ -17,7 +17,7 @@ Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Fl
 - **F6** (6b98b99) ritmo: `pace:weekly` lunes 05:00; ±5 (≥90 % y ≥5 días sube; <70 % o >50 atrasados baja); 5–40. `GET /api/pace`; `PUT /api/settings` acepta `daily_new_auto` con módulos encendidos. Umbrales en `config/pace.php`.
 - **F7** (e0f397e) entrenador: `coach:weekly` domingo 18:00 (Nueva York); fallos, pronunciación floja, 5 ejercicios; consejo con IA (1/alumno, 100/app al día, solo con correo verificado) o plantilla. `GET /api/coach` (204 si no hay).
   Preguntas abiertas: ¿informe aunque no estudie?, ¿mejor lunes temprano?, idioma del consejo en el curso de español.
-- **«Mira y dilo»** (428375c, idea 11): `mode=look` en speak-review; ves el emoji y dices la palabra. 253 palabras elegidas a mano con sinónimos (`database/data/look_words.php`); el pack trae `picture`. Sin IA.
+- **«Mira y dilo»** (428375c, idea 11): `mode=look` en speak-review; ves el emoji y dices la palabra. 253 palabras elegidas a mano con sinónimos (`database/data/look_words.php`); el pack trae `picture`. Sin IA. Reynaldo confirmó (16-dic) que las palabras con el mismo dibujo se acepten entre sí (house/home, film/movie, sea/ocean).
 
 ## Módulos · F1 hecha y PUBLICADA (16-dic-2026, 3fee4c8; migraciones corridas tras copia en ~/Backups/w2w) — interruptor APAGADO
 Plan: `docs/plan-modulos.md`. Solo servidor; los alumnos no notan nada (`W2W_MODULES=off` por defecto).
