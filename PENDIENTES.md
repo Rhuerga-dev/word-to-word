@@ -20,7 +20,7 @@ Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Fl
 - **Web** (1041c75, decisión 9): tarjeta del módulo en Hoy (módulo, nivel, barra, dominadas, «ya puedes hacer la prueba en la app», siguiente bloqueado). 404 = no se ve nada. **No vista en un navegador.**
 - **Arreglo** (21910e4): si el nivel está por encima de todos los módulos (C1), el último pasa a ser el actual.
 - **Vista previa en producción (16-dic, sin guardar)**: cuenta 1 → módulo 1, 20/día fijo; cuenta 115 (B1) → 11 aprobados, actual 12; 3 cuentas C1 → actual 29 tras el arreglo; nadie ha empezado (module_progress vacío).
-- **Para encender solo para Reynaldo** (necesita su OK, es producción): añadir `W2W_MODULES=testers` y `MODULE_TESTERS=1` al `.env` de `~/apps/word-to-word`.
+- **ENCENDIDO solo para Reynaldo (16-dic, con su OK)**: `W2W_MODULES=testers` y `MODULE_TESTERS=1` en el `.env` de producción. Apagar: borrar esas dos líneas.
 - Idea pendiente para el panel: tabla por alumno (id, palabras, nivel, módulo, último día), sin nombres.
 - **«Mira y dilo»** (428375c, idea 11): `mode=look` en speak-review; ves el emoji y dices la palabra. 253 palabras elegidas a mano con sinónimos (`database/data/look_words.php`); el pack trae `picture`. Sin IA. Reynaldo confirmó (16-dic) que las palabras con el mismo dibujo se acepten entre sí (house/home, film/movie, sea/ocean).
 
