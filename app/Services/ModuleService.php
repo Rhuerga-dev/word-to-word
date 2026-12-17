@@ -145,6 +145,8 @@ class ModuleService
      * 1. 80 % or more of its words already introduced → passed (via legacy), no test.
      * 2. Below the learner's CEFR level (placement) and under 80 % → skipped (via placement); they may take the test.
      * 3. The first remaining module → current. Later ones stay locked (no row), except those passed by rule 1.
+     * 4. No module left for rule 3 (placement above every module, e.g. C1) → the highest module that is not passed
+     *    becomes current instead of skipped. Every module passed → no current module.
      * Plus daily_new, only the first time ever: 10 (the old default) → 20 with automatic pace; any other
      * value was chosen by the learner and is kept, with automatic pace off.
      *
@@ -176,6 +178,11 @@ class ModuleService
                 } elseif ($current === null) {
                     $current = $m;
                 }
+            }
+            // Rule 4: placement above every module (e.g. C1) leaves nothing current. The highest module that is
+            // not passed becomes current instead of skipped, so the learner still gets new words.
+            if ($current === null && $skipped) {
+                $current = array_pop($skipped);
             }
         }
 

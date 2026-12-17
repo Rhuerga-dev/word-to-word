@@ -70,6 +70,55 @@ class ModuleCarryOverTest extends TestCase
             5 => 'skipped:placement', 6 => 'current'], $this->rows($user));
     }
 
+    public function test_a_placement_above_every_module_makes_the_last_module_current(): void
+    {
+        $user = User::factory()->create(['cefr_level' => 'C1']);   // C1 starts far beyond module 8
+
+        $plan = $this->modules->plan($user);
+        $this->assertSame(8, $plan['current']);
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7], $plan['skipped']);
+
+        $this->modules->ensureStarted($user);
+
+        $this->assertSame([1 => 'skipped:placement', 2 => 'skipped:placement', 3 => 'skipped:placement',
+            4 => 'skipped:placement', 5 => 'skipped:placement', 6 => 'skipped:placement', 7 => 'skipped:placement',
+            8 => 'current'], $this->rows($user));
+        $summary = $this->modules->summary($user);
+        $this->assertSame(8, $summary['current']['number']);
+        $this->assertNull($summary['next']);
+        $this->assertCount(7, $summary['archive']);
+        $this->assertNotNull($this->modules->pack($user, 8));
+        $this->assertNotNull($this->modules->pack($user, 1));
+    }
+
+    public function test_the_highest_module_not_passed_becomes_current_when_others_are_passed(): void
+    {
+        $user = User::factory()->create(['cefr_level' => 'C1']);
+        $this->introduce($user, 8, 90);   // the last one is passed: module 7 is the highest not passed
+
+        $this->modules->ensureStarted($user);
+
+        $rows = $this->rows($user);
+        $this->assertSame('current', $rows[7]);
+        $this->assertSame('passed:legacy', $rows[8]);
+        $this->assertSame('skipped:placement', $rows[6]);
+    }
+
+    public function test_all_modules_passed_leaves_no_current_module(): void
+    {
+        $user = User::factory()->create(['cefr_level' => 'C1']);
+        for ($m = 1; $m <= 8; $m++) {
+            $this->introduce($user, $m, 100);
+        }
+
+        $plan = $this->modules->ensureStarted($user);
+
+        $this->assertNull($plan['current']);
+        $this->assertSame([], $plan['skipped']);
+        $this->assertSame(array_fill_keys(range(1, 8), 'passed:legacy'), $this->rows($user));
+        $this->assertNull($this->modules->summary($user)['current']);
+    }
+
     public function test_a_new_learner_starts_at_module_1(): void
     {
         $user = User::factory()->create(['cefr_level' => 'A1']);

@@ -51,6 +51,8 @@ Todas las migraciones **solo añaden** (no borran nada). Se corren solas al publ
 1. Módulos **por debajo de su nivel** y casi sin estudiar → «saltado por tu nivel» (puede hacer la prueba si quiere).
 2. Módulos con **80 % o más** de las palabras ya aprendidas → aprobados sin prueba; las que falten salen primero.
 3. El primer módulo con menos del 80 % → **módulo actual**.
+4. Si no queda ninguno para ser el actual (nivel por encima de todos los módulos, p. ej. C1), el módulo más alto
+   que no esté aprobado pasa a ser el **actual** (no «saltado»). Si están todos aprobados, no hay módulo actual.
 - `daily_new` = 10 (el valor por defecto) → pasa a 20 con ajuste automático. Otro número (lo eligió el alumno) → se respeta, sin ajuste automático.
 - Comando `php artisan modules:carry-over --dry-run` para ver, alumno por alumno, cómo quedaría **sin guardar nada**.
 - _Ajustes al hacer la F1 (16-dic):_ (a) un módulo por debajo de tu nivel con menos del 80 % queda «saltado» aunque lo hayas
