@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Course;
+use Illuminate\Support\Str;
 
 /**
  * «Mira y dilo» (docs/plan-modulos.md, decision 11): the curated list of words a learner can name from their emoji.
@@ -44,6 +45,18 @@ class LookWords
     public function allows(int $courseId, string $word, ?string $emoji): bool
     {
         return $this->accepted($courseId, $word, $emoji) !== null;
+    }
+
+    /**
+     * The real photo of a word (public/look/<word>.jpg, credits in public/look/credits.json), or null = the emoji.
+     * The file's date goes in the URL, so a replaced photo is never served from the phone's cache.
+     */
+    public function photo(string $word): ?string
+    {
+        $file = 'look/'.Str::slug($word).'.jpg';
+        $path = public_path($file);
+
+        return is_file($path) ? rtrim((string) config('app.url'), '/').'/'.$file.'?v='.filemtime($path) : null;
     }
 
     /** Changes whenever the list changes (part of the module pack version, so phones download again). */

@@ -140,6 +140,25 @@ class LookPracticeTest extends TestCase
         $this->assertCount(1, $words->intersect(['house', 'home']));
     }
 
+    public function test_new_words_with_a_photo_come_first_and_every_photo_has_its_word_and_credit(): void
+    {
+        config(['modules.look.round' => 2, 'app.url' => 'https://w2w.test']);
+        $this->word('school', '🏫', 'escuela', 1);
+        $this->word('question', '❓', 'pregunta', 2);
+        $this->word('car', '🚗', 'coche', 90);
+        $words = collect(app(LookPractice::class)->round($this->user)['words'])->keyBy('word');
+        $this->assertStringStartsWith('https://w2w.test/look/car.jpg?v=', $words['car']['photo']);
+
+        $list = app(LookWords::class)->all();
+        $credits = json_decode(file_get_contents(public_path('look/credits.json')), true);
+        foreach (glob(public_path('look/*.jpg')) as $f) {
+            $name = basename($f, '.jpg');
+            $this->assertArrayHasKey($name, $list);
+            $this->assertArrayHasKey($name, $credits);
+            $this->assertLessThan(150_000, filesize($f), $name);
+        }
+    }
+
     public function test_only_with_modules_on_and_words_with_a_picture(): void
     {
         $plain = $this->word('although', '🤷');
