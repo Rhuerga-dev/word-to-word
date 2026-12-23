@@ -165,6 +165,7 @@ void main() {
     await start(t);
     audio.rec!.complete(Recording(wav([(1200, 0), (400, .3), (900, 0)]), true, 2500));
     await t.pump();
+    await t.pump();
     expect(find.byKey(const ValueKey('w2w-loader')), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     repo.hold!.complete();
