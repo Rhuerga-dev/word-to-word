@@ -10,7 +10,7 @@ class _Api extends Api {
   final sent = <(String, Object?)>[];
   @override
   Future<dynamic> get(String path) async => {
-        'words': [{'id': 7, 'word': 'car', 'translation': 'coche', 'picture': '🚗', 'last_reaction_ms': 2100}, {'id': 8, 'word': 'sun', 'translation': 'sol', 'picture': '☀️', 'last_reaction_ms': null}],
+        'words': [{'id': 7, 'word': 'car', 'translation': 'coche', 'picture': '🚗', 'photo': 'https://x.test/look/car.jpg?v=1', 'last_reaction_ms': 2100}, {'id': 8, 'word': 'sun', 'translation': 'sol', 'picture': '☀️', 'last_reaction_ms': null}],
         'avg_reaction_ms': null, 'seen': 1, 'total': 253, 'slow_ms': 3000,
       };
   @override
@@ -31,6 +31,7 @@ void main() {
     final api = _Api(), repo = LookRepositoryImpl(LookRemoteSource(api));
     final r = await repo.round();
     expect((r.words.first.picture, r.words.first.lastReactionMs, r.words.last.lastReactionMs, r.avgReactionMs, r.total), ('🚗', 2100, null, null, 253));
+    expect((r.words.first.photo, r.words.last.photo), ('https://x.test/look/car.jpg?v=1', null));
     final v = await repo.answer(r.words.first, Uint8List(4), const LookTiming(reactionMs: 1200, speakMs: 400));
     expect((v.result, v.score, v.xp), (LookResult.right, 88, 1));
     await repo.answer(r.words.first, Uint8List(4), const LookTiming());

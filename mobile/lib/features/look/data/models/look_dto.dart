@@ -13,6 +13,7 @@ abstract final class LookDto {
             word: asString(w['word']),
             translation: asString(w['translation']),
             picture: asString(w['picture']),
+            photo: asStringOrNull(w['photo']),
             lastReactionMs: _msOrNull(w['last_reaction_ms']),
           ),
       ],

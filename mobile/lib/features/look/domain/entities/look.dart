@@ -3,9 +3,13 @@ library;
 
 /// One picture of the round. [lastReactionMs] = how long it took the last time you got it right.
 class LookWord {
-  const LookWord({required this.id, required this.word, required this.translation, required this.picture, this.lastReactionMs});
+  const LookWord({required this.id, required this.word, required this.translation, required this.picture, this.photo, this.lastReactionMs});
   final int id;
-  final String word, translation, picture;
+  final String word, translation;
+
+  /// The emoji; [photo] = the address of a real photo, when there is one.
+  final String picture;
+  final String? photo;
   final int? lastReactionMs;
 }
 

@@ -11,6 +11,7 @@ import '../../data/sources/look_remote_source.dart';
 import '../../domain/entities/look.dart';
 import '../../domain/repositories/look_repository.dart';
 import '../../domain/usecases/find_speech.dart';
+import 'photo_loader.dart';
 
 final lookRepositoryProvider = Provider<LookRepository>((ref) => LookRepositoryImpl(LookRemoteSource(ref.watch(apiProvider))));
 
@@ -29,16 +30,19 @@ final lookAvailableProvider = FutureProvider<bool>((ref) async {
 enum LookPhase { ready, getReady, listening, checking, result, done }
 
 class LookState {
-  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = ''});
+  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}});
   final LookPhase phase;
   final int index;
   final List<LookTurn> turns;
   final String message;
 
+  /// Words whose photo is ready to be shown at once; the others show their emoji.
+  final Set<int> photos;
+
   LookTurn? get last => turns.lastOrNull;
 
-  LookState copyWith({LookPhase? phase, int? index, List<LookTurn>? turns, String? message}) =>
-      LookState(phase: phase ?? this.phase, index: index ?? this.index, turns: turns ?? this.turns, message: message ?? this.message);
+  LookState copyWith({LookPhase? phase, int? index, List<LookTurn>? turns, String? message, Set<int>? photos}) =>
+      LookState(phase: phase ?? this.phase, index: index ?? this.index, turns: turns ?? this.turns, message: message ?? this.message, photos: photos ?? this.photos);
 }
 
 class LookController extends Notifier<LookState> {
@@ -63,8 +67,16 @@ class LookController extends Notifier<LookState> {
       _audio.stopRecording();
       _audio.stopVoice();
     });
+    // The whole round starts downloading now, so that later pictures are already here.
+    for (final w in round.words) {
+      _photo(w);
+    }
     return const LookState();
   }
+
+  final _loading = <int, Future<bool>>{};
+
+  Future<bool> _photo(LookWord w) => _loading[w.id] ??= w.photo == null ? Future.value(false) : ref.read(photoLoaderProvider)(w.photo!);
 
   /// Opens the mic, shows the picture, waits for the word and sends it with its times.
   Future<void> play() async {
@@ -74,6 +86,12 @@ class LookController extends Notifier<LookState> {
     final clock = Stopwatch();
     int? shownAt;
     try {
+      // The photo is in memory BEFORE the mic opens: its download never counts as your reaction.
+      final at = word;
+      final ok = await _photo(at);
+      if (!_alive) return;
+      if (ok) state = state.copyWith(photos: {...state.photos, at.id});
+      if (_skipping) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider).skip(word));
       final rec = await _audio.record(
         maxMs: _maxAnswerMs + pause.inMilliseconds,
         silenceMs: 900,

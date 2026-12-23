@@ -57,13 +57,14 @@ class LookPractice
 
         $weak = $words->filter(fn ($w) => ($a = $last->get($w->id)) && ($a->result !== 'right' || (int) $a->reaction_ms > $slow))
             ->sortBy(fn ($w) => $last[$w->id]->id)->take(intdiv($size, 2));
-        $new = $words->reject(fn ($w) => $last->has($w->id));
+        // New ones with a real photo first (stable: the most used order stays inside each group).
+        $new = $words->reject(fn ($w) => $last->has($w->id))->sortBy(fn ($w) => $this->look->photo($w->word) === null ? 1 : 0);
         $old = $words->filter(fn ($w) => $last->has($w->id))->sortBy(fn ($w) => $last[$w->id]->id);
         $round = $weak->concat($new)->concat($old)->unique('id')->unique('emoji')->take($size)->shuffle();
 
         return [
             'words' => $round->map(fn ($w) => [
-                'id' => $w->id, 'word' => $w->word, 'translation' => $w->translation, 'picture' => $w->emoji,
+                'id' => $w->id, 'word' => $w->word, 'translation' => $w->translation, 'picture' => $w->emoji, 'photo' => $this->look->photo($w->word),
                 'last_reaction_ms' => ($a = $last->get($w->id)) && $a->result === 'right' && $a->reaction_ms !== null ? (int) $a->reaction_ms : null,
             ])->values()->all(),
             'avg_reaction_ms' => $this->average($user),

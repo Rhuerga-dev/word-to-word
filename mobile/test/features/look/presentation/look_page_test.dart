@@ -13,6 +13,7 @@ import 'package:word_to_word/core/theme/app_theme.dart';
 import 'package:word_to_word/features/look/domain/entities/look.dart';
 import 'package:word_to_word/features/look/domain/repositories/look_repository.dart';
 import 'package:word_to_word/features/look/presentation/providers/look_providers.dart';
+import 'package:word_to_word/features/look/presentation/providers/photo_loader.dart';
 import 'package:word_to_word/features/look/presentation/screens/look_page.dart';
 
 import '../../../support/test_fonts.dart';
@@ -42,11 +43,12 @@ class _Repo implements LookRepository {
   LookResult result = LookResult.right;
   final times = <LookTiming>[];
   int skips = 0;
+  String? photo;
   Completer<void>? hold;
   @override
-  Future<LookRound> round() async => const LookRound(avgReactionMs: 2400, total: 253, words: [
-        LookWord(id: 1, word: 'car', translation: 'coche', picture: '🚗', lastReactionMs: 2100),
-        LookWord(id: 2, word: 'train', translation: 'tren', picture: '🚆'),
+  Future<LookRound> round() async => LookRound(avgReactionMs: 2400, total: 253, words: [
+        LookWord(id: 1, word: 'car', translation: 'coche', picture: '🚗', photo: photo, lastReactionMs: 2100),
+        const LookWord(id: 2, word: 'train', translation: 'tren', picture: '🚆'),
       ]);
   @override
   Future<LookVerdict> answer(LookWord word, Uint8List wav, LookTiming timing) async {
@@ -67,13 +69,13 @@ void main() {
   setUpAll(useTestFonts);
   final boundary = GlobalKey();
 
-  Future<(_Audio, _Repo)> pump(WidgetTester t) async {
+  Future<(_Audio, _Repo)> pump(WidgetTester t, {PhotoLoader? photos}) async {
     t.view.physicalSize = const Size(1080, 2200);
     t.view.devicePixelRatio = 2.625;
     addTearDown(t.view.reset);
-    final audio = _Audio(), repo = _Repo();
+    final audio = _Audio(), repo = _Repo()..photo = photos == null ? null : 'https://x.test/car.jpg';
     await t.pumpWidget(ProviderScope(
-      overrides: [audioProvider.overrideWithValue(audio), lookRepositoryProvider.overrideWithValue(repo)],
+      overrides: [audioProvider.overrideWithValue(audio), lookRepositoryProvider.overrideWithValue(repo), if (photos != null) photoLoaderProvider.overrideWithValue(photos)],
       child: RepaintBoundary(key: boundary, child: MaterialApp(theme: W.theme(), debugShowCheckedModeBanner: false, home: const LookPage())),
     ));
     await t.pump();
@@ -174,6 +176,31 @@ void main() {
     expect(find.byKey(const ValueKey('w2w-loader')), findsNothing);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('the mic waits for the photo; if it cannot be loaded, the emoji', (t) async {
+    final load = Completer<bool>();
+    final (audio, _) = await pump(t, photos: (_) => load.future);
+    await t.tap(find.text('Empezar'));
+    await t.pump(const Duration(seconds: 2));
+    expect(audio.rec, isNull);   // still downloading: the mic is closed and no time runs
+    load.complete(false);
+    await t.pump();
+    await start(t);
+    expect(audio.rec, isNotNull);
+    expect(find.text('🚗'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with its photo ready, the photo and not the emoji', (t) async {
+    final (audio, _) = await pump(t, photos: (_) async => true);
+    await t.tap(find.text('Empezar'));
+    await t.pump();
+    await start(t);
+    expect(audio.rec, isNotNull);
+    expect(find.byType(Image), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
   });
 
   testWidgets('leaving in the middle closes the mic without errors', (t) async {

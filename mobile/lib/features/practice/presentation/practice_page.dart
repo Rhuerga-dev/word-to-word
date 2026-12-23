@@ -55,7 +55,7 @@ class PracticePage extends ConsumerWidget {
             _tile(Icons.timer_outlined, tr('Repetir como un nativo'), tr('Escucha y repite 5 frases'), () => run(const [ShadowStep()], tr('Shadowing'))),
           _label(tr('Palabras y sonidos')),
           if (ref.watch(lookAvailableProvider).value ?? false)
-            _tile(Icons.mic, tr('Mira y dilo'), tr('Ves un dibujo y lo dices en inglés'), () => context.push(Routes.look)),
+            _tile(Icons.mic, tr('Mira y dilo'), tr('Ves una imagen y la dices en inglés'), () => context.push(Routes.look)),
           _tile(Icons.style_outlined, tr('Fichas'), d.cards.isEmpty ? tr('nada pendiente hoy') : tr('{0} para hoy', [d.cards.length]),
               () => context.push(Routes.words)),
           // Irregular verbs by family (learn + game). Existing icon: a new one would not ship in a Shorebird patch.

@@ -23,6 +23,10 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
   ruido de la sala contaba como voz y el micro se cerraba antes de que hablara. Arreglado en la rama (`QuietStart`: mide el ruido
   antes del dibujo y pide 2 lecturas seguidas; sin voz tras el dibujo no se envía nada; se manda solo el trozo de la palabra).
   **Parche 1 de Shorebird (ios 1.0.17+19) publicado el 23-dic con su OK**; falta que lo pruebe. El servidor apunta en el log por qué rechaza cada una.
+- **3.ª ronda, ya con el parche: 8/10, reacción 1,4 s.** Parche 2: loader de W2W.
+- **Fotos reales (23-dic, pedido suyo: «cambiar a fotos»)**: prueba con 20 (`public/look/<palabra>.jpg`, 720 px, CC0 / dominio público,
+  créditos en `credits.json`). El servidor manda `photo` y pone primero las palabras nuevas con foto; sin foto, el emoji. La app
+  carga la foto ANTES de abrir el micro. Para añadir más: dejar el JPG (< 150 KB) y su crédito; no hace falta tocar la app.
 - **Idea (23-dic, suya)**: cámara frontal para la pronunciación → «modo espejo» (labios y mandíbula, vídeo solo en el teléfono); necesita
   versión nueva con permiso de cámara. Después de que «Mira y dilo» vaya bien.
 - **Falta**: probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).

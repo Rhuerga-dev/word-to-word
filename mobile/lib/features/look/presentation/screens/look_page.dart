@@ -45,7 +45,9 @@ class _Game extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(lookControllerProvider(round));
     final c = ref.read(lookControllerProvider(round).notifier);
-    if (s.phase == LookPhase.done) return _Summary(LookSummary(s.turns, before: round.avgReactionMs), slowMs: round.slowMs, onAgain: onAgain);
+    if (s.phase == LookPhase.done) {
+      return _Summary(LookSummary(s.turns, before: round.avgReactionMs), slowMs: round.slowMs, photos: s.photos, onAgain: onAgain);
+    }
 
     final word = round.words[s.index];
     final showPicture = s.phase == LookPhase.listening || s.phase == LookPhase.checking || s.phase == LookPhase.result;
@@ -62,10 +64,10 @@ class _Game extends ConsumerWidget {
             child: Column(children: [
               const SizedBox(height: 24),
               SizedBox(
-                height: 210,
+                height: s.photos.contains(word.id) ? 300 : 210,
                 child: Center(
                   child: showPicture
-                      ? Text(word.picture, key: const Key('look-picture'), style: const TextStyle(fontSize: 140, height: 1.2))
+                      ? KeyedSubtree(key: const Key('look-picture'), child: _Picture(word, photo: s.photos.contains(word.id), size: 300))
                       : Text(s.phase == LookPhase.getReady ? tr('Preparado…') : '?', style: W.display(s.phase == LookPhase.getReady ? 26 : 90, color: W.muted)),
                 ),
               ),
@@ -82,7 +84,7 @@ class _Game extends ConsumerWidget {
   Widget _hint(LookState s) => Text(
         switch (s.phase) {
           LookPhase.ready when s.message.isNotEmpty => s.message,
-          LookPhase.ready => tr('Verás un dibujo. Di la palabra en inglés lo antes que puedas.'),
+          LookPhase.ready => tr('Verás una imagen. Di la palabra en inglés lo antes que puedas.'),
           LookPhase.listening => tr('Dilo en inglés'),
           LookPhase.checking => tr('Comprobando…'),
           _ => '',
@@ -97,6 +99,24 @@ class _Game extends ConsumerWidget {
         LookPhase.checking => const SizedBox(height: 54, child: Center(child: W2WLoader())),
         _ => FilledButton(onPressed: c.next, child: Text(tr('Siguiente'))),
       };
+}
+
+/// The photo when it is ready; if not, the emoji.
+class _Picture extends StatelessWidget {
+  const _Picture(this.word, {required this.photo, required this.size});
+  final LookWord word;
+  final bool photo;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final emoji = Text(word.picture, style: TextStyle(fontSize: size > 100 ? 140 : size * .62, height: 1.2));
+    if (!photo) return emoji;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size > 100 ? 20 : 10),
+      child: Image.network(word.photo!, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true, excludeFromSemantics: true, errorBuilder: (_, _, _) => emoji),
+    );
+  }
 }
 
 /// The word, whether it was right and the times.
@@ -143,7 +163,8 @@ Widget _figure(String label, String value) => Expanded(
     );
 
 class _Summary extends StatelessWidget {
-  const _Summary(this.sum, {required this.slowMs, required this.onAgain});
+  const _Summary(this.sum, {required this.slowMs, required this.photos, required this.onAgain});
+  final Set<int> photos;
   final LookSummary sum;
   final int slowMs;
   final VoidCallback onAgain;
@@ -173,7 +194,7 @@ class _Summary extends StatelessWidget {
         for (final t in repeat)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Text(t.word.picture, style: const TextStyle(fontSize: 30)),
+            leading: _Picture(t.word, photo: photos.contains(t.word.id), size: 48),
             title: Text(t.word.word, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(t.word.translation),
             trailing: Text(t.right ? seconds(t.timing.reactionMs!) : tr('fallada'), style: TextStyle(color: t.right ? W.warn : W.bad)),
