@@ -1,7 +1,7 @@
 name: word_to_word
 description: "Word to Word: aprende a hablar inglés con una sesión guiada cada día."
 publish_to: 'none'
-version: 1.0.16+18
+version: 1.0.17+19
 
 environment:
   sdk: ^3.14.0
