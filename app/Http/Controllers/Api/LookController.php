@@ -8,6 +8,7 @@ use App\Services\AzureSpeechUnavailable;
 use App\Services\LookPractice;
 use App\Services\ModuleService;
 use App\Services\PronunciationService;
+use App\Services\SentencePractice;
 use App\Services\SpeakReview;
 use App\Services\XpService;
 use App\Support\CurrentCourse;
@@ -90,6 +91,65 @@ class LookController extends Controller
             report($e);
             abort(502, 'No te oímos bien. Intenta otra vez.');
         }
+    }
+
+    /** GET /api/sentences: a round of clips («¿Qué está pasando?», path stage 3). */
+    public function sentences(Request $request, ModuleService $modules, SentencePractice $sentences)
+    {
+        $this->gate($request, $modules);
+
+        return $sentences->round($request->user());
+    }
+
+    /** POST /api/sentences/{key}: the learner says what is happening. */
+    public function sentence(Request $request, string $key, ModuleService $modules, SentencePractice $sentences, PronunciationService $pron, XpService $xp)
+    {
+        $this->gate($request, $modules);
+        $s = $sentences->get($key);
+        abort_unless($s, 404);
+        $data = $request->validate([
+            'skipped' => ['sometimes', 'boolean'],
+            'audio' => ['required_without:skipped', 'file', 'max:1024'],
+            'reaction_ms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:20000'],
+            'speak_ms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:20000'],
+        ]);
+        $user = $request->user();
+        $info = ['text' => $s['text'], 'translation' => $s['es']];
+        if ($request->boolean('skipped')) {
+            $sentences->save($user, $key, 'skipped', null, null, null, null);
+
+            return $info + ['result' => 'skipped', 'missing' => null, 'heard' => '', 'score' => null, 'feedback' => $sentences->feedback($key, 'skipped', null), 'xp_gained' => 0];
+        }
+        abort_unless($request->hasFile('audio'), 422, 'Falta el audio.');
+        $wav = $request->file('audio')->get();
+        $down = false;
+        $compare = function (string $text) use ($pron, $wav, &$down): ?array {
+            // Azure only: the local scorer does not say which word is missing.
+            if ($down || ! filled(config('vocab.azure_speech.key'))) {
+                return null;
+            }
+            try {
+                return $pron->azureAssess($wav, $text);
+            } catch (AzureSpeechUnavailable) {
+                $down = true;
+            } catch (Throwable $e) {
+                report($e);
+                $down = true;
+            }
+
+            return null;
+        };
+        [$result, $missing, $score, $heard] = $sentences->judge($key, $compare, fn () => $this->hear($pron, $wav, needed: true));
+        if (trim($heard) === '') {
+            return $info + ['result' => 'silent', 'missing' => null, 'heard' => '', 'score' => null, 'feedback' => 'No te oí bien. Dilo otra vez, un poco más alto.', 'xp_gained' => 0];
+        }
+        if ($result !== 'right') {
+            Log::warning('sentence: not right', ['user' => $user->id, 'sentence' => $key, 'result' => $result, 'missing' => $missing, 'heard' => $heard, 'score' => $score]);
+        }
+        $sentences->save($user, $key, $result, $missing, $data['reaction_ms'] ?? null, $data['speak_ms'] ?? null, $score);
+
+        return $info + ['result' => $result, 'missing' => $missing, 'heard' => $heard, 'score' => $result === 'right' ? $score : null,
+            'feedback' => $sentences->feedback($key, $result, $missing), 'xp_gained' => $result === 'right' ? $xp->add($user, 'pronunciation') : 0];
     }
 
     private function gate(Request $request, ModuleService $modules): void
