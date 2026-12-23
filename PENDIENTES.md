@@ -19,6 +19,11 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
   Vuelven antes las falladas y las que tardan > 3 s (`modules.look.slow_ms`). Homófonos y cifras («2», «son») cuentan.
 - **Falta**: OK para publicar la parte del servidor (se puede llevar sola a main) y parche/versión sobre 1.0.16+18 en su iPhone.
   **Sin probar en un teléfono**: el retraso real del micro del iPhone (con AirPods el tiempo saldrá algo más alto).
+## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
+- Flutter 3.50.3 + Riverpod 3.5 + go_router 18, notificaciones 23, record 7, secure_storage 11… Hecha en la PC (Flutter en ~/development/flutter); iMac solo compila.
+- Shorebird: **release android 1.0.16+18** (AAB en iCloud `W2W-1.0.16-18.aab`) y **release ios 1.0.16+18** (`W2W-iPhone.zip` en iCloud, development).
+- Falta (Reynaldo): subir el AAB a Play (prueba interna), instalar en el iPhone, probar recordatorios/alertas de Brainy, grabar voz, modo avión, Verbos. Si va bien → merge de `f2-riverpod3` a main.
+- Parches desde ahora: `shorebird patch --platforms=android|ios --release-version=1.0.16+18`. El Flutter global del iMac quedó en 3.50.3.
 
 ## Módulos · servidor de F3–F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
 Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac) y la F8 (limpieza).
