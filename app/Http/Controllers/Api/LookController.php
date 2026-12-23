@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Word;
+use App\Services\AzureSpeechUnavailable;
+use App\Services\LookPractice;
+use App\Services\ModuleService;
+use App\Services\PronunciationService;
+use App\Services\SpeakReview;
+use App\Services\XpService;
+use App\Support\CurrentCourse;
+use Illuminate\Http\Request;
+use Throwable;
+
+/**
+ * «Mira y dilo»: GET /api/look (a round of pictures) and POST /api/look/{word} (one answer).
+ * Checked on 23-dic-2026 with synthetic voices: Whisper alone understood 73 % of the 253 words said on their own;
+ * scoring against the expected word accepted 25 of 27 and rejected other words (rhymes like door / store do pass).
+ * So the score decides first and the transcription only when it doubts. Behind W2W_MODULES and only in the English course (404 otherwise).
+ */
+class LookController extends Controller
+{
+    public function index(Request $request, ModuleService $modules, LookPractice $look)
+    {
+        $this->gate($request, $modules);
+
+        return $look->round($request->user());
+    }
+
+    public function answer(Request $request, Word $word, ModuleService $modules, LookPractice $look, PronunciationService $pron, XpService $xp)
+    {
+        $this->gate($request, $modules);
+        abort_unless($look->allows($word), 404);
+        $data = $request->validate([
+            'skipped' => ['sometimes', 'boolean'],                                  // «No la sé»
+            'audio' => ['required_without:skipped', 'file', 'max:1024'],            // 16 kHz mono WAV, a few seconds
+            'reaction_ms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:20000'],
+            'speak_ms' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:20000'],
+        ]);
+        $user = $request->user();
+        $info = ['word' => $word->word, 'translation' => $word->translation];
+
+        if ($request->boolean('skipped')) {
+            $look->save($user, $word, 'skipped', null, null, null);
+
+            return $info + ['result' => 'skipped', 'heard' => '', 'score' => null, 'feedback' => "Es «{$word->word}» ({$word->translation}).", 'xp_gained' => 0];
+        }
+        abort_unless($request->hasFile('audio'), 422, 'Falta el audio.');
+        $wav = $request->file('audio')->get();
+
+        // 1. Does it sound like the expected word? Quick, and far better than transcribing a word said on its own.
+        $score = $this->score($pron, $wav, (string) $word->word);
+        [$result, $method, $heard] = ['right', 'match', (string) $word->word];
+        if ($score === null || $score < (int) config('modules.look.accept_score', 60)) {
+            // 2. If not: which word was it? It can be a synonym (home / house) or a miss of the first step.
+            $heard = $this->hear($pron, $wav, needed: $score === null);
+            if ($heard === '') {
+                return $info + ['result' => 'silent', 'heard' => '', 'score' => null, 'feedback' => 'No te oí bien. Dilo otra vez, un poco más alto.', 'xp_gained' => 0];
+            }
+            [$result, $method] = $look->grade($word, $heard);
+            // A synonym or another word: the score was measured against the expected one, so it says nothing.
+            $score = $result === 'right' && $method === 'match' ? $score : null;
+        }
+        $look->save($user, $word, $result, $data['reaction_ms'] ?? null, $data['speak_ms'] ?? null, $score);
+
+        return $info + [
+            'result' => $result,
+            'heard' => $heard,
+            'score' => $score,
+            'feedback' => SpeakReview::feedback('look', $result, $method, (string) $word->word, (string) $word->translation, ''),
+            'xp_gained' => $result === 'right' ? $xp->add($user, 'pronunciation') : 0,
+        ];
+    }
+
+    /** The local transcription. $needed = there was no score either, so without it nothing can be decided (503 / 502). */
+    private function hear(PronunciationService $pron, string $wav, bool $needed): string
+    {
+        abort_if($needed && ! $pron->whisperUp(), 503, 'No te podemos oír ahora. Prueba en un rato.');
+        try {
+            return mb_substr(trim($pron->whisper($wav, app(CurrentCourse::class)->speechLocale())['text']), 0, 200);
+        } catch (Throwable $e) {
+            report($e);
+            abort(502, 'No te oímos bien. Intenta otra vez.');
+        }
+    }
+
+    private function gate(Request $request, ModuleService $modules): void
+    {
+        abort_unless($modules->enabledFor($request->user()) && app(CurrentCourse::class)->course()->learn === 'en', 404);
+    }
+
+    /** Pronunciation 0-100 against the expected word, or null when it cannot be scored now. */
+    private function score(PronunciationService $pron, string $wav, string $word): ?int
+    {
+        if (! $pron->enabled()) {
+            return null;
+        }
+        try {
+            return (int) round($pron->assess($wav, $word)['scores']['pron']);
+        } catch (AzureSpeechUnavailable) {
+            return null;
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+}

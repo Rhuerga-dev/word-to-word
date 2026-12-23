@@ -32,4 +32,8 @@ return [
         'weak_pronunciation' => (int) env('W2W_SPEAK_REVIEW_WEAK_PRON', 70),   // word score below this = hard + tip
         'max_answer_chars' => 400,
     ],
+
+    // «Mira y dilo» (GET /api/look): pictures per round, and from which reaction time a known word counts as slow
+    // (it comes back sooner). accept_score: the word counts as said from this pronunciation score. Practice only: it never changes FSRS.
+    'look' => ['round' => 10, 'slow_ms' => 3000, 'accept_score' => 60],
 ];
