@@ -24,13 +24,14 @@ const _shots = String.fromEnvironment('LOOK_SHOTS');
 class _Audio extends AppAudio {
   _Audio() : super(Api());
   Completer<Recording>? rec;
+  Recording? onStop;
   final said = <String>[];
   @override
   Future<void> say(String text, {String lang = 'en', bool slow = false}) async => said.add(text);
   @override
   Future<void> stopVoice() async {}
   @override
-  void stopRecording() => rec != null && !rec!.isCompleted ? rec!.complete(Recording(Uint8List(0), false, 0)) : null;
+  void stopRecording() => rec != null && !rec!.isCompleted ? rec!.complete(onStop ?? Recording(Uint8List(0), false, 0)) : null;
   @override
   Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady, int quietMs = 0}) {
     rec = Completer();
@@ -152,6 +153,8 @@ void main() {
     expect(repo.times, isEmpty);
     await t.tap(find.text('Otra vez'));
     await start(t);
+    expect(find.text('No la sé'), findsNothing);   // not where «Siguiente» was a moment ago
+    await t.pump(LookController.skipAfter);
     await t.tap(find.text('No la sé'));
     await t.pump();
     await t.pump();
@@ -201,6 +204,21 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('«No la sé» after saying the word: the word counts', (t) async {
+    final (audio, repo) = await pump(t);
+    audio.onStop = Recording(wav([(1500, 0), (400, .3), (900, 0)]), true, 2800);
+    await t.tap(find.text('Empezar'));
+    await start(t);
+    await t.pump(LookController.skipAfter);
+    await t.tap(find.text('No la sé'));
+    await t.pump();
+    await t.pump();
+    expect(repo.skips, 0);
+    expect(repo.times, hasLength(1));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
   });
 
   testWidgets('leaving in the middle closes the mic without errors', (t) async {

@@ -95,7 +95,8 @@ class _Game extends ConsumerWidget {
 
   Widget _button(LookState s, LookController c) => switch (s.phase) {
         LookPhase.ready => FilledButton.icon(icon: const Icon(Icons.mic), label: Text(s.turns.isEmpty && s.message.isEmpty ? tr('Empezar') : tr('Otra vez')), onPressed: c.play),
-        LookPhase.getReady || LookPhase.listening => SizedBox(width: double.infinity, child: OutlinedButton(onPressed: c.skip, child: Text(tr('No la sé')))),
+        LookPhase.getReady || LookPhase.listening when !s.canSkip => const SizedBox(height: 54),
+        LookPhase.getReady || LookPhase.listening => SizedBox(height: 54, width: double.infinity, child: OutlinedButton(onPressed: c.skip, child: Text(tr('No la sé')))),
         LookPhase.checking => const SizedBox(height: 54, child: Center(child: W2WLoader())),
         _ => FilledButton(onPressed: c.next, child: Text(tr('Siguiente'))),
       };

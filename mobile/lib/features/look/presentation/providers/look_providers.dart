@@ -30,7 +30,7 @@ final lookAvailableProvider = FutureProvider<bool>((ref) async {
 enum LookPhase { ready, getReady, listening, checking, result, done }
 
 class LookState {
-  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}});
+  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}, this.canSkip = false});
   final LookPhase phase;
   final int index;
   final List<LookTurn> turns;
@@ -39,10 +39,13 @@ class LookState {
   /// Words whose photo is ready to be shown at once; the others show their emoji.
   final Set<int> photos;
 
+  /// «No la sé» is offered only after a while: it sits where «Siguiente» was, and it was tapped by mistake.
+  final bool canSkip;
+
   LookTurn? get last => turns.lastOrNull;
 
-  LookState copyWith({LookPhase? phase, int? index, List<LookTurn>? turns, String? message, Set<int>? photos}) =>
-      LookState(phase: phase ?? this.phase, index: index ?? this.index, turns: turns ?? this.turns, message: message ?? this.message, photos: photos ?? this.photos);
+  LookState copyWith({LookPhase? phase, int? index, List<LookTurn>? turns, String? message, Set<int>? photos, bool canSkip = false}) =>
+      LookState(phase: phase ?? this.phase, index: index ?? this.index, turns: turns ?? this.turns, message: message ?? this.message, photos: photos ?? this.photos, canSkip: canSkip);
 }
 
 class LookController extends Notifier<LookState> {
@@ -54,7 +57,11 @@ class LookController extends Notifier<LookState> {
   static const pause = Duration(milliseconds: 500);
   static const _maxAnswerMs = 7000;
 
+  /// How long the picture is on screen before «No la sé» appears.
+  static const skipAfter = Duration(milliseconds: 2500);
+
   var _alive = true, _skipping = false;
+  Timer? _skipTimer;
   late final AppAudio _audio;
 
   LookWord get word => round.words[state.index];
@@ -64,6 +71,7 @@ class LookController extends Notifier<LookState> {
     _audio = ref.read(audioProvider);
     ref.onDispose(() {
       _alive = false;
+      _skipTimer?.cancel();
       _audio.stopRecording();
       _audio.stopVoice();
     });
@@ -83,6 +91,7 @@ class LookController extends Notifier<LookState> {
     if (state.phase != LookPhase.ready) return;
     state = state.copyWith(phase: LookPhase.getReady, message: '');
     _skipping = false;
+    _skipTimer?.cancel();
     final clock = Stopwatch();
     int? shownAt;
     try {
@@ -91,7 +100,6 @@ class LookController extends Notifier<LookState> {
       final ok = await _photo(at);
       if (!_alive) return;
       if (ok) state = state.copyWith(photos: {...state.photos, at.id});
-      if (_skipping) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider).skip(word));
       final rec = await _audio.record(
         maxMs: _maxAnswerMs + pause.inMilliseconds,
         silenceMs: 900,
@@ -101,15 +109,20 @@ class LookController extends Notifier<LookState> {
           Timer(pause, () {
             if (!_alive || state.phase != LookPhase.getReady) return;
             state = state.copyWith(phase: LookPhase.listening);
+            final at = state.index;
+            _skipTimer = Timer(skipAfter, () {
+              if (_alive && state.phase == LookPhase.listening && state.index == at) state = state.copyWith(canSkip: true);
+            });
             // The clock is read when the picture is really on the screen, not when it was asked for.
             WidgetsBinding.instance.addPostFrameCallback((_) => shownAt ??= clock.elapsedMilliseconds);
           });
         },
       );
       if (!_alive) return;
-      if (_skipping) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider).skip(word));
       final from = shownAt;
-      final span = from == null ? null : findSpeech(rec.wav, fromMs: from);
+      // «No la sé» after having said something: what was said counts, not the tap (a tap is far shorter than a word).
+      final span = from == null ? null : findSpeech(rec.wav, fromMs: from, minMs: _skipping ? 200 : 60);
+      if (_skipping && span == null) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider).skip(word));
       // No voice after the picture: it is never sent as an answer (it would come back as a failure).
       if (span == null) return _again(tr('No te oí. Dilo un poco más alto.'));
       final timing = LookTiming.from(span, pictureAtMs: from ?? 0), voice = cutToSpeech(rec.wav, span);
@@ -121,7 +134,7 @@ class LookController extends Notifier<LookState> {
 
   /// «No la sé»: closes the mic and shows the word.
   void skip() {
-    if (state.phase != LookPhase.getReady && state.phase != LookPhase.listening) return;
+    if (state.phase != LookPhase.listening || !state.canSkip) return;
     _skipping = true;
     _audio.stopRecording();
   }

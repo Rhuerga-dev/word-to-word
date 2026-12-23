@@ -27,6 +27,9 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
 - **Fotos reales (23-dic, pedido suyo: «cambiar a fotos»)**: prueba con 20 (`public/look/<palabra>.jpg`, 720 px, CC0 / dominio público,
   créditos en `credits.json`). El servidor manda `photo` y pone primero las palabras nuevas con foto; sin foto, el emoji. La app
   carga la foto ANTES de abrir el micro. Para añadir más: dejar el JPG (< 150 KB) y su crédito; no hace falta tocar la app.
+- **Rondas 4 y 5, con fotos (parche 3): 8/10 y 10/10**, reacción 1,3–1,4 s. Tocaba «No la sé» por error (salía donde estaba
+  «Siguiente»): ahora aparece a los 2,5 s y, si ya había dicho algo, cuenta lo dicho. Hecho en la rama; **parche 4 pendiente de su OK**.
+- **Siguiente (23-dic, decidido por él): frases con foto** («I need a coffee»). Enseñarle el diseño antes de programar.
 - **Idea (23-dic, suya)**: cámara frontal para la pronunciación → «modo espejo» (labios y mandíbula, vídeo solo en el teléfono); necesita
   versión nueva con permiso de cámara. Después de que «Mira y dilo» vaya bien.
 - **Falta**: probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).
