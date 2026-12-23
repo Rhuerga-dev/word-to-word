@@ -22,8 +22,10 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
 - **1.ª prueba en su iPhone (23-dic, 1.0.17 instalada por el iMac)**: 2 bien, 2 saltadas, 6 mal; 4 de las 6 eran un fallo de la app: un
   ruido de la sala contaba como voz y el micro se cerraba antes de que hablara. Arreglado en la rama (`QuietStart`: mide el ruido
   antes del dibujo y pide 2 lecturas seguidas; sin voz tras el dibujo no se envía nada; se manda solo el trozo de la palabra).
-  Solo Dart → parche de Shorebird ios 1.0.17+19, **pendiente de su OK**. El servidor apunta en el log por qué rechaza cada una.
-- **Falta**: instalarla y probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).
+  **Parche 1 de Shorebird (ios 1.0.17+19) publicado el 23-dic con su OK**; falta que lo pruebe. El servidor apunta en el log por qué rechaza cada una.
+- **Idea (23-dic, suya)**: cámara frontal para la pronunciación → «modo espejo» (labios y mandíbula, vídeo solo en el teléfono); necesita
+  versión nueva con permiso de cámara. Después de que «Mira y dilo» vaya bien.
+- **Falta**: probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).
   **Sin probar en un teléfono**: el retraso real del micro del iPhone (con AirPods el tiempo saldrá algo más alto).
 ## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
 - Flutter 3.50.3 + Riverpod 3.5 + go_router 18, notificaciones 23, record 7, secure_storage 11… Hecha en la PC (Flutter en ~/development/flutter); iMac solo compila.
