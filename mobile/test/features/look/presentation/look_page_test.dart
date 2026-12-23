@@ -42,6 +42,7 @@ class _Repo implements LookRepository {
   LookResult result = LookResult.right;
   final times = <LookTiming>[];
   int skips = 0;
+  Completer<void>? hold;
   @override
   Future<LookRound> round() async => const LookRound(avgReactionMs: 2400, total: 253, words: [
         LookWord(id: 1, word: 'car', translation: 'coche', picture: '🚗', lastReactionMs: 2100),
@@ -50,6 +51,7 @@ class _Repo implements LookRepository {
   @override
   Future<LookVerdict> answer(LookWord word, Uint8List wav, LookTiming timing) async {
     times.add(timing);
+    if (hold != null) await hold!.future;
     return LookVerdict(result: result, heard: result == LookResult.right ? word.word : 'table', score: result == LookResult.right ? 88 : null,
         feedback: result == LookResult.right ? '¡Bien! Dijiste «${word.word}».' : 'No era esa. La palabra es «${word.word}» (${word.translation}).', xp: 1);
   }
@@ -154,6 +156,23 @@ void main() {
     expect(repo.skips, 1);
     expect(find.text('car'), findsOneWidget);
     expect(find.text('Siguiente'), findsOneWidget);
+  });
+
+  testWidgets('while it checks, the app loader (not the generic wheel)', (t) async {
+    final (audio, repo) = await pump(t);
+    repo.hold = Completer();
+    await t.tap(find.text('Empezar'));
+    await start(t);
+    audio.rec!.complete(Recording(wav([(1200, 0), (400, .3), (900, 0)]), true, 2500));
+    await t.pump();
+    expect(find.byKey(const ValueKey('w2w-loader')), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    repo.hold!.complete();
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const ValueKey('w2w-loader')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 2));
   });
 
   testWidgets('leaving in the middle closes the mic without errors', (t) async {

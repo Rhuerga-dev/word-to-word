@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/tr.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/async_view.dart';
+import '../../../../core/widgets/w2w_loader.dart';
 import '../../domain/entities/look.dart';
 import '../providers/look_providers.dart';
 
@@ -93,7 +94,7 @@ class _Game extends ConsumerWidget {
   Widget _button(LookState s, LookController c) => switch (s.phase) {
         LookPhase.ready => FilledButton.icon(icon: const Icon(Icons.mic), label: Text(s.turns.isEmpty && s.message.isEmpty ? tr('Empezar') : tr('Otra vez')), onPressed: c.play),
         LookPhase.getReady || LookPhase.listening => SizedBox(width: double.infinity, child: OutlinedButton(onPressed: c.skip, child: Text(tr('No la sé')))),
-        LookPhase.checking => const SizedBox(height: 54, child: Center(child: CircularProgressIndicator())),
+        LookPhase.checking => const SizedBox(height: 54, child: Center(child: W2WLoader())),
         _ => FilledButton(onPressed: c.next, child: Text(tr('Siguiente'))),
       };
 }
