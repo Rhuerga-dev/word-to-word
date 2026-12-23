@@ -19,18 +19,19 @@ String speedText(LookSpeed s) => switch (s) {
 
 /// «Mira y dilo»: a big picture and your voice; it measures how fast the word comes out.
 class LookPage extends ConsumerWidget {
-  const LookPage({super.key});
+  const LookPage({super.key, this.kind = LookKind.words});
+  final LookKind kind;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: Text(tr('Mira y dilo'))),
+        appBar: AppBar(title: Text(kind == LookKind.sentences ? tr('¿Qué está pasando?') : tr('Mira y dilo'))),
         body: SafeArea(
           child: AsyncView<LookRound>(
-            value: ref.watch(lookRoundProvider),
-            onRetry: () => ref.invalidate(lookRoundProvider),
+            value: ref.watch(lookRoundProvider(kind)),
+            onRetry: () => ref.invalidate(lookRoundProvider(kind)),
             data: (r) => r.words.isEmpty
                 ? Center(child: Text(tr('Todavía no hay dibujos para tu curso.')))
-                : _Game(round: r, onAgain: () => ref.invalidate(lookRoundProvider)),
+                : _Game(round: r, onAgain: () => ref.invalidate(lookRoundProvider(kind))),
           ),
         ),
       );
@@ -72,7 +73,7 @@ class _Game extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              if (s.phase == LookPhase.result && s.last != null) _Result(s.last!, slowMs: round.slowMs) else _hint(s),
+              if (s.phase == LookPhase.result && s.last != null) _Result(s.last!, slowMs: round.slowMs) else if (c.retrying && s.message.isEmpty && s.phase != LookPhase.checking) _Sentence(word.word) else _hint(s),
             ]),
           ),
         ),
@@ -84,6 +85,7 @@ class _Game extends ConsumerWidget {
   Widget _hint(LookState s) => Text(
         switch (s.phase) {
           LookPhase.ready when s.message.isNotEmpty => s.message,
+          LookPhase.ready when round.kind == LookKind.sentences => tr('Verás una escena. Di en inglés qué está pasando, con la frase completa.'),
           LookPhase.ready => tr('Verás una imagen. Di la palabra en inglés lo antes que puedas.'),
           LookPhase.listening => tr('Dilo en inglés'),
           LookPhase.checking => tr('Comprobando…'),
@@ -98,6 +100,10 @@ class _Game extends ConsumerWidget {
         LookPhase.getReady || LookPhase.listening when !s.canSkip => const SizedBox(height: 54),
         LookPhase.getReady || LookPhase.listening => SizedBox(height: 54, width: double.infinity, child: OutlinedButton(onPressed: c.skip, child: Text(tr('No la sé')))),
         LookPhase.checking => const SizedBox(height: 54, child: Center(child: W2WLoader())),
+        _ when s.almost != null => Column(mainAxisSize: MainAxisSize.min, children: [
+            FilledButton.icon(icon: const Icon(Icons.mic), label: Text(tr('Decirla completa')), onPressed: c.retry),
+            TextButton(onPressed: c.next, child: Text(tr('Seguir'))),
+          ]),
         _ => FilledButton(onPressed: c.next, child: Text(tr('Siguiente'))),
       };
 }
@@ -128,15 +134,18 @@ class _Result extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = turn.timing, reaction = t.reactionMs, before = turn.word.lastReactionMs, color = turn.right ? W.good : W.bad;
+    final t = turn.timing, reaction = t.reactionMs, before = turn.word.lastReactionMs, almost = turn.verdict.result == LookResult.almost;
+    final color = turn.right ? W.good : (almost ? W.warn : W.bad), sentence = turn.word.key.isNotEmpty;
     return Column(children: [
-      Text(turn.word.word, style: W.display(36, color: color)),
+      sentence ? _Sentence(turn.word.word, missing: turn.verdict.missing, color: turn.right ? W.good : W.ink) : Text(turn.word.word, style: W.display(36, color: color)),
       const SizedBox(height: 4),
-      Text(turn.verdict.feedback, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
-      if (!turn.right && turn.verdict.heard.isNotEmpty) Text(tr('Oí: «{0}»', [turn.verdict.heard]), style: const TextStyle(color: W.muted)),
+      Text(turn.verdict.feedback, textAlign: TextAlign.center, style: TextStyle(fontSize: almost ? 18 : 16, color: almost ? W.warn : null, fontWeight: almost ? FontWeight.w700 : null)),
+      if (!turn.right && !almost && turn.verdict.heard.isNotEmpty) Text(tr('Oí: «{0}»', [turn.verdict.heard]), style: const TextStyle(color: W.muted)),
       if (turn.right) ...[
         const SizedBox(height: 16),
-        if (reaction == null)
+        if (reaction == null && turn.retried)
+          const SizedBox.shrink()
+        else if (reaction == null)
           Text(tr('Esta vez no pude medir el tiempo.'), style: const TextStyle(color: W.muted))
         else ...[
           Row(children: [
@@ -153,6 +162,35 @@ class _Result extends StatelessWidget {
         ],
       ],
     ]);
+  }
+}
+
+/// The sentence, with what was missing marked in yellow.
+class _Sentence extends StatelessWidget {
+  const _Sentence(this.text, {this.missing, this.color = W.ink});
+  final String text;
+  final String? missing;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = text.split(' '), at = words.indexOf('is');
+    bool mark(int i) => switch (missing) {
+          'is' => i == at,
+          'ing' => i == at + 1,
+          'subject' => i < at,
+          _ => false,
+        };
+    return Text.rich(
+      TextSpan(children: [
+        for (final (i, w) in words.indexed) ...[
+          if (i > 0) const TextSpan(text: ' '),
+          TextSpan(text: w, style: mark(i) ? const TextStyle(backgroundColor: W.yellow, color: W.yellowInk) : null),
+        ],
+      ]),
+      textAlign: TextAlign.center,
+      style: W.display(28, color: color),
+    );
   }
 }
 

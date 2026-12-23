@@ -30,8 +30,13 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
 - **Rondas 4 y 5, con fotos (parche 3): 8/10 y 10/10**, reacción 1,3–1,4 s. Tocaba «No la sé» por error (salía donde estaba
   «Siguiente»): ahora aparece a los 2,5 s y, si ya había dicho algo, cuenta lo dicho. Hecho en la rama; **parche 4 pendiente de su OK**.
 - **Siguiente (23-dic, decidido por él): frases con foto** («I need a coffee»). Enseñarle el diseño antes de programar.
+- **Etapa 3 del camino, frases con dibujos (23-dic, con su OK al diseño)**: plan en `docs/plan-camino.md`. `GET /api/sentences` y
+  `POST /api/sentences/{key}` (tabla nueva `sentence_attempts`), `SentencePractice` (reglas, sin IA: quién + is + -ing; dice qué falta) y
+  pantalla «¿Qué está pasando?» en Practicar (misma pantalla que «Mira y dilo», `LookKind.sentences`; si es «casi», se repite completa).
+  Decide Azure comparando con la frase esperada, porque Whisper «arregla» los errores. Medido con voces sintéticas: 20 de 22 (cuelan
+  «She opening the door» y «The car stopping», donde la s se funde). **HECHO EN LA RAMA, SIN PUBLICAR**: falta OK (copia + migración + parche 4).
 - **Dibujos animados para las frases (23-dic, hechos con código, gratis)**: `tools/look-clips/` (`scenes.js` + `render.py` → WebP animado,
-  480 px, 24 fps, 3 s, 350–560 KB). 10 escenas «be + -ing». Aún NO están en la app.
+  480 px, 24 fps, 3 s, 350–560 KB). 10 escenas «be + -ing». En `public/look/clips/`.
 - **Rumbo (23-dic, decidido por él)**: «hay mucha información regada» → sintetizar la app; y un camino lógico y educativo de 0 a 100, donde la
   IA sugiere cambios según cada alumno. Propuesta: 3 pestañas (Hoy con un botón · Practicar · Yo). Falta su OK al diseño.
 - **Idea (23-dic, suya)**: cámara frontal para la pronunciación → «modo espejo» (labios y mandíbula, vídeo solo en el teléfono); necesita

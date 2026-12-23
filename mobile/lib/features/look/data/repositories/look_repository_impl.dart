@@ -15,8 +15,24 @@ class LookRepositoryImpl implements LookRepository {
 
   @override
   Future<LookVerdict> answer(LookWord word, Uint8List wav, LookTiming timing) async =>
-      LookDto.verdict(await _remote.answer(word.id, wav, reactionMs: timing.reactionMs, speakMs: timing.speakMs));
+      LookDto.verdict(await _remote.answer('look/${word.id}', wav, reactionMs: timing.reactionMs, speakMs: timing.speakMs));
 
   @override
-  Future<LookVerdict> skip(LookWord word) async => LookDto.verdict(await _remote.skip(word.id));
+  Future<LookVerdict> skip(LookWord word) async => LookDto.verdict(await _remote.skip('look/${word.id}'));
+}
+
+/// The same game with clips and sentences («¿Qué está pasando?», path stage 3).
+class SentenceRepositoryImpl implements LookRepository {
+  SentenceRepositoryImpl(this._remote);
+  final LookRemoteSource _remote;
+
+  @override
+  Future<LookRound> round() async => LookDto.sentences(await _remote.sentences());
+
+  @override
+  Future<LookVerdict> answer(LookWord word, Uint8List wav, LookTiming timing) async =>
+      LookDto.verdict(await _remote.answer('sentences/${word.key}', wav, reactionMs: timing.reactionMs, speakMs: timing.speakMs));
+
+  @override
+  Future<LookVerdict> skip(LookWord word) async => LookDto.verdict(await _remote.skip('sentences/${word.key}'));
 }

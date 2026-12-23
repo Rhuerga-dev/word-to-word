@@ -8,10 +8,13 @@ class LookRemoteSource {
 
   Future<Object?> round() async => _api.get('/look');
 
-  Future<Object?> answer(int wordId, Uint8List wav, {int? reactionMs, int? speakMs}) async => _api.upload('/look/$wordId', wav, fields: {
+  Future<Object?> sentences() async => _api.get('/sentences');
+
+  /// [path] = look/7 or sentences/he-is-walking.
+  Future<Object?> answer(String path, Uint8List wav, {int? reactionMs, int? speakMs}) async => _api.upload('/$path', wav, fields: {
         if (reactionMs != null) 'reaction_ms': '$reactionMs',
         if (speakMs != null) 'speak_ms': '$speakMs',
       });
 
-  Future<Object?> skip(int wordId) async => _api.post('/look/$wordId', {'skipped': true});
+  Future<Object?> skip(String path) async => _api.post('/$path', {'skipped': true});
 }

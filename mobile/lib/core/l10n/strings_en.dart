@@ -565,4 +565,9 @@ const stringsEn = <String, String>{
   "fallada": "missed",
   "Comprobando…": "Checking…",
   "Volver": "Back",
+  "¿Qué está pasando?": "What is happening?",
+  "Ves una escena y dices la frase": "You see a scene and say the sentence",
+  "Verás una escena. Di en inglés qué está pasando, con la frase completa.": "You will see a scene. Say in English what is happening, in a full sentence.",
+  "Decirla completa": "Say it in full",
+  "Seguir": "Go on",
 };

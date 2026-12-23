@@ -40,14 +40,20 @@ class _Audio extends AppAudio {
   }
 }
 
+const _clips = LookRound(kind: LookKind.sentences, slowMs: 4000, words: [
+  LookWord(id: 0, key: 'the-dog-is-running', word: 'The dog is running.', translation: 'El perro está corriendo.', picture: '🎬'),
+  LookWord(id: 1, key: 'he-is-walking', word: 'He is walking.', translation: 'Él está caminando.', picture: '🎬'),
+]);
+
 class _Repo implements LookRepository {
   LookResult result = LookResult.right;
   final times = <LookTiming>[];
   int skips = 0;
+  LookRound? sentences;
   String? photo;
   Completer<void>? hold;
   @override
-  Future<LookRound> round() async => LookRound(avgReactionMs: 2400, total: 253, words: [
+  Future<LookRound> round() async => sentences ?? LookRound(avgReactionMs: 2400, total: 253, words: [
         LookWord(id: 1, word: 'car', translation: 'coche', picture: '🚗', photo: photo, lastReactionMs: 2100),
         const LookWord(id: 2, word: 'train', translation: 'tren', picture: '🚆'),
       ]);
@@ -55,6 +61,9 @@ class _Repo implements LookRepository {
   Future<LookVerdict> answer(LookWord word, Uint8List wav, LookTiming timing) async {
     times.add(timing);
     if (hold != null) await hold!.future;
+    if (word.key.isNotEmpty) {
+      return LookVerdict(result: result, missing: result == LookResult.almost ? 'is' : null, feedback: result == LookResult.almost ? 'Casi. Te faltó «is».' : '¡Muy bien!', score: result == LookResult.right ? 93 : null);
+    }
     return LookVerdict(result: result, heard: result == LookResult.right ? word.word : 'table', score: result == LookResult.right ? 88 : null,
         feedback: result == LookResult.right ? '¡Bien! Dijiste «${word.word}».' : 'No era esa. La palabra es «${word.word}» (${word.translation}).', xp: 1);
   }
@@ -70,14 +79,14 @@ void main() {
   setUpAll(useTestFonts);
   final boundary = GlobalKey();
 
-  Future<(_Audio, _Repo)> pump(WidgetTester t, {PhotoLoader? photos}) async {
+  Future<(_Audio, _Repo)> pump(WidgetTester t, {PhotoLoader? photos, LookKind kind = LookKind.words}) async {
     t.view.physicalSize = const Size(1080, 2200);
     t.view.devicePixelRatio = 2.625;
     addTearDown(t.view.reset);
-    final audio = _Audio(), repo = _Repo()..photo = photos == null ? null : 'https://x.test/car.jpg';
+    final audio = _Audio(), repo = _Repo()..sentences = kind == LookKind.words ? null : _clips..photo = photos == null ? null : 'https://x.test/car.jpg';
     await t.pumpWidget(ProviderScope(
-      overrides: [audioProvider.overrideWithValue(audio), lookRepositoryProvider.overrideWithValue(repo), if (photos != null) photoLoaderProvider.overrideWithValue(photos)],
-      child: RepaintBoundary(key: boundary, child: MaterialApp(theme: W.theme(), debugShowCheckedModeBanner: false, home: const LookPage())),
+      overrides: [audioProvider.overrideWithValue(audio), lookRepositoryProvider(kind).overrideWithValue(repo), if (photos != null) photoLoaderProvider.overrideWithValue(photos)],
+      child: RepaintBoundary(key: boundary, child: MaterialApp(theme: W.theme(), debugShowCheckedModeBanner: false, home: LookPage(kind: kind))),
     ));
     await t.pump();
     await t.pump();
@@ -219,6 +228,44 @@ void main() {
     expect(repo.times, hasLength(1));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a sentence with «is» missing: it shows what, and it is said again without counting the time', (t) async {
+    final (audio, repo) = await pump(t, kind: LookKind.sentences);
+    expect(find.text('¿Qué está pasando?'), findsOneWidget);
+    repo.result = LookResult.almost;
+    await t.tap(find.text('Empezar'));
+    await start(t);
+    audio.rec!.complete(Recording(wav([(2000, 0), (900, .3), (1200, 0)]), true, 4100));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Casi. Te faltó «is».'), findsOneWidget);
+    expect(find.text('The dog is running.', findRichText: true), findsOneWidget);
+    await shot(t, '6-almost');
+    await t.pump(const Duration(seconds: 4));
+    expect(find.text('1/2'), findsOneWidget);   // it does not go on by itself
+
+    repo.result = LookResult.right;
+    await t.tap(find.text('Decirla completa'));
+    await start(t);
+    expect(find.text('The dog is running.', findRichText: true), findsOneWidget);   // now you can read it
+    audio.rec!.complete(Recording(wav([(1500, 0), (900, .3), (1200, 0)]), true, 3600));
+    await t.pump();
+    await t.pump();
+    expect(repo.times.map((x) => x.reactionMs == null), [false, true]);
+    expect(find.text('Esta vez no pude medir el tiempo.'), findsNothing);
+    await t.pump(const Duration(milliseconds: 1300));
+    await start(t);
+    expect(find.text('2/2'), findsOneWidget);
+    repo.result = LookResult.almost;
+    audio.rec!.complete(Recording(wav([(1500, 0), (900, .3), (1200, 0)]), true, 3600));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.text('Seguir'));
+    await t.pump();
+    expect(find.text('Listo'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);   // the second one stayed «almost»: it is not a hit
+    expect(find.text('fallada'), findsOneWidget);
   });
 
   testWidgets('leaving in the middle closes the mic without errors', (t) async {

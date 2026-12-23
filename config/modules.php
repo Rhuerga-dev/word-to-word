@@ -36,4 +36,6 @@ return [
     // «Mira y dilo» (GET /api/look): pictures per round, and from which reaction time a known word counts as slow
     // (it comes back sooner). accept_score: the word counts as said from this pronunciation score. Practice only: it never changes FSRS.
     'look' => ['round' => 10, 'slow_ms' => 3000, 'accept_score' => 60],
+    // Path stage 3 (GET /api/sentences): clips per round and from which reaction a right sentence counts as slow.
+    'sentences' => ['round' => 10, 'slow_ms' => 4000],
 ];

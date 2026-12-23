@@ -89,6 +89,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/words/{word}/speak-review', [SpeakReviewController::class, 'store'])->middleware('throttle:30,1');
     // «Mira y dilo»: a round of pictures and each spoken answer, with its reaction time. 404 when modules are off.
     Route::get('/look', [LookController::class, 'index'])->middleware('throttle:30,1,look');
+    // Path stage 3, «¿Qué está pasando?»: a clip and a spoken sentence.
+    Route::get('/sentences', [LookController::class, 'sentences'])->middleware('throttle:30,1,sentences');
+    Route::post('/sentences/{key}', [LookController::class, 'sentence'])->where('key', '[a-z-]{1,60}')->middleware('throttle:60,1,sentence-answer');
     Route::post('/look/{word}', [LookController::class, 'answer'])->middleware('throttle:60,1,look-answer');
     Route::post('/words/{word}/ear', [EarController::class, 'answer'])->middleware('throttle:120,1');
     Route::get('/ear', [EarController::class, 'index']);

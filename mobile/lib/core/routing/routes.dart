@@ -25,6 +25,9 @@ abstract class Routes {
   /// «Mira y dilo»: name the picture in English, with the reaction time.
   static const look = '/look';
 
+  /// «¿Qué está pasando?»: say what happens in a clip (path stage 3).
+  static const sentences = '/sentences';
+
   /// La sesión recibe su SessionPlan en `extra`.
   static const session = '/session';
 }

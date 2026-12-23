@@ -13,14 +13,17 @@ import '../../domain/repositories/look_repository.dart';
 import '../../domain/usecases/find_speech.dart';
 import 'photo_loader.dart';
 
-final lookRepositoryProvider = Provider<LookRepository>((ref) => LookRepositoryImpl(LookRemoteSource(ref.watch(apiProvider))));
+final lookRepositoryProvider = Provider.family<LookRepository, LookKind>((ref, kind) {
+  final remote = LookRemoteSource(ref.watch(apiProvider));
+  return kind == LookKind.sentences ? SentenceRepositoryImpl(remote) : LookRepositoryImpl(remote);
+});
 
-final lookRoundProvider = FutureProvider.autoDispose<LookRound>((ref) => ref.watch(lookRepositoryProvider).round());
+final lookRoundProvider = FutureProvider.autoDispose.family<LookRound, LookKind>((ref, kind) => ref.watch(lookRepositoryProvider(kind)).round());
 
 /// Whether to offer the game: the server answers 404 when it is off for this account or course.
-final lookAvailableProvider = FutureProvider<bool>((ref) async {
+final lookAvailableProvider = FutureProvider.family<bool, LookKind>((ref, kind) async {
   try {
-    return (await ref.watch(lookRepositoryProvider).round()).words.isNotEmpty;
+    return (await ref.watch(lookRepositoryProvider(kind)).round()).words.isNotEmpty;
   } catch (_) {
     return false;
   }
@@ -30,7 +33,7 @@ final lookAvailableProvider = FutureProvider<bool>((ref) async {
 enum LookPhase { ready, getReady, listening, checking, result, done }
 
 class LookState {
-  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}, this.canSkip = false});
+  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}, this.canSkip = false, this.almost});
   final LookPhase phase;
   final int index;
   final List<LookTurn> turns;
@@ -42,10 +45,13 @@ class LookState {
   /// «No la sé» is offered only after a while: it sits where «Siguiente» was, and it was tapped by mistake.
   final bool canSkip;
 
-  LookTurn? get last => turns.lastOrNull;
+  /// A sentence with one thing missing, waiting to be said again (it is not in [turns] yet).
+  final LookTurn? almost;
 
-  LookState copyWith({LookPhase? phase, int? index, List<LookTurn>? turns, String? message, Set<int>? photos, bool canSkip = false}) =>
-      LookState(phase: phase ?? this.phase, index: index ?? this.index, turns: turns ?? this.turns, message: message ?? this.message, photos: photos ?? this.photos, canSkip: canSkip);
+  LookTurn? get last => almost ?? turns.lastOrNull;
+
+  LookState copyWith({LookPhase? phase, int? index, List<LookTurn>? turns, String? message, Set<int>? photos, bool canSkip = false, LookTurn? almost}) =>
+      LookState(phase: phase ?? this.phase, index: index ?? this.index, turns: turns ?? this.turns, message: message ?? this.message, photos: photos ?? this.photos, canSkip: canSkip, almost: almost);
 }
 
 class LookController extends Notifier<LookState> {
@@ -55,12 +61,16 @@ class LookController extends Notifier<LookState> {
   /// The mic opens first and the picture comes after this pause: it gives the noise level of the room, and the
   /// recorder's start-up time is not counted as yours.
   static const pause = Duration(milliseconds: 500);
-  static const _maxAnswerMs = 7000;
+  int get _maxAnswerMs => _sentences ? 9000 : 7000;
+  bool get _sentences => round.kind == LookKind.sentences;
 
   /// How long the picture is on screen before «No la sé» appears.
-  static const skipAfter = Duration(milliseconds: 2500);
+  static const skipAfter = Duration(milliseconds: 2500), skipSentenceAfter = Duration(milliseconds: 4000);
 
-  var _alive = true, _skipping = false;
+  var _alive = true, _skipping = false, _retrying = false;
+
+  /// Saying again a sentence that was «almost».
+  bool get retrying => _retrying;
   Timer? _skipTimer;
   late final AppAudio _audio;
 
@@ -102,7 +112,7 @@ class LookController extends Notifier<LookState> {
       if (ok) state = state.copyWith(photos: {...state.photos, at.id});
       final rec = await _audio.record(
         maxMs: _maxAnswerMs + pause.inMilliseconds,
-        silenceMs: 900,
+        silenceMs: _sentences ? 1200 : 900,   // people stop to think inside a sentence
         quietMs: pause.inMilliseconds,
         onReady: () {
           clock.start();
@@ -110,7 +120,7 @@ class LookController extends Notifier<LookState> {
             if (!_alive || state.phase != LookPhase.getReady) return;
             state = state.copyWith(phase: LookPhase.listening);
             final at = state.index;
-            _skipTimer = Timer(skipAfter, () {
+            _skipTimer = Timer(_sentences ? skipSentenceAfter : skipAfter, () {
               if (_alive && state.phase == LookPhase.listening && state.index == at) state = state.copyWith(canSkip: true);
             });
             // The clock is read when the picture is really on the screen, not when it was asked for.
@@ -122,11 +132,11 @@ class LookController extends Notifier<LookState> {
       final from = shownAt;
       // «No la sé» after having said something: what was said counts, not the tap (a tap is far shorter than a word).
       final span = from == null ? null : findSpeech(rec.wav, fromMs: from, minMs: _skipping ? 200 : 60);
-      if (_skipping && span == null) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider).skip(word));
+      if (_skipping && span == null) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider(round.kind)).skip(word));
       // No voice after the picture: it is never sent as an answer (it would come back as a failure).
       if (span == null) return _again(tr('No te oí. Dilo un poco más alto.'));
-      final timing = LookTiming.from(span, pictureAtMs: from ?? 0), voice = cutToSpeech(rec.wav, span);
-      await _finish(timing, () => ref.read(lookRepositoryProvider).answer(word, voice, timing));
+      final timing = _retrying ? const LookTiming() : LookTiming.from(span, pictureAtMs: from ?? 0), voice = cutToSpeech(rec.wav, span);
+      await _finish(timing, () => ref.read(lookRepositoryProvider(round.kind)).answer(word, voice, timing));
     } catch (e) {
       if (_alive) _again('$e');
     }
@@ -139,9 +149,21 @@ class LookController extends Notifier<LookState> {
     _audio.stopRecording();
   }
 
+  /// Say the whole sentence now that you have seen what was missing.
+  void retry() {
+    if (state.phase != LookPhase.result || state.almost == null) return;
+    unawaited(_audio.stopVoice());
+    _retrying = true;
+    state = state.copyWith(phase: LookPhase.ready, message: '');
+    unawaited(play());
+  }
+
   void next() {
     if (state.phase != LookPhase.result) return;
     unawaited(_audio.stopVoice());
+    _retrying = false;
+    final left = state.almost;
+    if (left != null) state = state.copyWith(turns: [...state.turns, left]);
     if (state.index + 1 >= round.words.length) {
       state = state.copyWith(phase: LookPhase.done);
       return;
@@ -159,7 +181,10 @@ class LookController extends Notifier<LookState> {
     if (!_alive) return;
     if (verdict.result == LookResult.silent) return _again(verdict.feedback);
     final at = state.index;
-    state = state.copyWith(phase: LookPhase.result, turns: [...state.turns, LookTurn(w, verdict, timing)]);
+    final turn = LookTurn(w, verdict, timing, retried: _retrying);
+    state = verdict.result == LookResult.almost && !_retrying
+        ? state.copyWith(phase: LookPhase.result, almost: turn)
+        : state.copyWith(phase: LookPhase.result, turns: [...state.turns, turn]);
     await _audio.say(w.word);
     if (!_alive || verdict.result != LookResult.right) return;   // wrong: you read it and go on when you want
     await Future<void>.delayed(const Duration(milliseconds: 1200));

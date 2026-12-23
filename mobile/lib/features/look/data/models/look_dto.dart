@@ -24,6 +24,28 @@ abstract final class LookDto {
     );
   }
 
+  /// GET /sentences.
+  static LookRound sentences(Object? json) {
+    final j = asMap(json), list = asMaps(j['sentences']);
+    return LookRound(
+      kind: LookKind.sentences,
+      words: [
+        for (final (i, s) in list.indexed)
+          LookWord(
+            id: i,
+            key: asString(s['key']),
+            word: asString(s['text']),
+            translation: asString(s['translation']),
+            picture: '🎬',
+            photo: asStringOrNull(s['clip']),
+            lastReactionMs: _msOrNull(s['last_reaction_ms']),
+          ),
+      ],
+      avgReactionMs: _msOrNull(j['avg_reaction_ms']),
+      slowMs: asInt(j['slow_ms'], 4000),
+    );
+  }
+
   static LookVerdict verdict(Object? json) {
     final j = asMap(json);
     return LookVerdict(
@@ -32,6 +54,7 @@ abstract final class LookDto {
       score: _msOrNull(j['score']),
       feedback: asString(j['feedback']),
       xp: asInt(j['xp_gained']),
+      missing: asStringOrNull(j['missing']),
     );
   }
 

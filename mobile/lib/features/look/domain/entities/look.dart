@@ -3,8 +3,11 @@ library;
 
 /// One picture of the round. [lastReactionMs] = how long it took the last time you got it right.
 class LookWord {
-  const LookWord({required this.id, required this.word, required this.translation, required this.picture, this.photo, this.lastReactionMs});
+  const LookWord({required this.id, required this.word, required this.translation, required this.picture, this.photo, this.lastReactionMs, this.key = ''});
   final int id;
+
+  /// Sentences only: its name on the server. [word] is then the whole sentence and [photo] the clip.
+  final String key;
   final String word, translation;
 
   /// The emoji; [photo] = the address of a real photo, when there is one.
@@ -13,8 +16,12 @@ class LookWord {
   final int? lastReactionMs;
 }
 
+/// Name a picture, or say what is happening in a clip.
+enum LookKind { words, sentences }
+
 class LookRound {
-  const LookRound({required this.words, this.avgReactionMs, this.seen = 0, this.total = 0, this.slowMs = 3000});
+  const LookRound({this.kind = LookKind.words, required this.words, this.avgReactionMs, this.seen = 0, this.total = 0, this.slowMs = 3000});
+  final LookKind kind;
   final List<LookWord> words;
 
   /// Your mean reaction before this round (null the first time).
@@ -22,13 +29,17 @@ class LookRound {
   final int seen, total, slowMs;
 }
 
-enum LookResult { right, wrong, skipped, silent }
+/// almost = a sentence with one thing missing.
+enum LookResult { right, almost, wrong, skipped, silent }
 
 /// The server's verdict on one answer.
 class LookVerdict {
-  const LookVerdict({required this.result, this.heard = '', this.score, this.feedback = '', this.xp = 0});
+  const LookVerdict({required this.result, this.heard = '', this.score, this.feedback = '', this.xp = 0, this.missing});
   final LookResult result;
   final String heard, feedback;
+
+  /// almost: is | ing | subject.
+  final String? missing;
 
   /// Pronunciation 0-100; null when it was wrong or could not be scored.
   final int? score;
@@ -64,7 +75,10 @@ LookSpeed speedOf(int reactionMs, {int slowMs = 3000}) =>
 
 /// One finished picture of the round.
 class LookTurn {
-  const LookTurn(this.word, this.verdict, this.timing);
+  const LookTurn(this.word, this.verdict, this.timing, {this.retried = false});
+
+  /// Said again after seeing the sentence: right, but its time means nothing.
+  final bool retried;
   final LookWord word;
   final LookVerdict verdict;
   final LookTiming timing;
