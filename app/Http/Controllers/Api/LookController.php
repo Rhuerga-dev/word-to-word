@@ -12,6 +12,7 @@ use App\Services\SpeakReview;
 use App\Services\XpService;
 use App\Support\CurrentCourse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -60,6 +61,11 @@ class LookController extends Controller
                 return $info + ['result' => 'silent', 'heard' => '', 'score' => null, 'feedback' => 'No te oí bien. Dilo otra vez, un poco más alto.', 'xp_gained' => 0];
             }
             [$result, $method] = $look->grade($word, $heard);
+            if ($result !== 'right') {
+                // Why it was rejected, to tell a real mistake from a bad recording. Never the audio.
+                Log::warning('look: wrong answer', ['user' => $user->id, 'word' => $word->word, 'heard' => $heard, 'score' => $score,
+                    'reaction_ms' => $data['reaction_ms'] ?? null, 'audio_ms' => intdiv(max(0, strlen($wav) - 44), 32)]);
+            }
             // A synonym or another word: the score was measured against the expected one, so it says nothing.
             $score = $result === 'right' && $method === 'match' ? $score : null;
         }
