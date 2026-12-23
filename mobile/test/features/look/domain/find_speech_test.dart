@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:word_to_word/core/services/audio_service.dart';
 import 'package:word_to_word/features/look/domain/entities/look.dart';
 import 'package:word_to_word/features/look/domain/usecases/find_speech.dart';
 
@@ -56,6 +57,36 @@ void main() {
 
   test('what sounds before the picture is ignored', () {
     expect(findSpeech(wav([(200, 0), (200, .3), (900, 0), (300, .3), (400, 0)]), fromMs: 600)!.startMs, closeTo(1300, 20));
+  });
+
+  test('a noise that was already there when the picture came is not the answer', () {
+    expect(findSpeech(wav([(900, .3), (900, 0), (300, .3), (400, 0)]), fromMs: 500)!.startMs, closeTo(1800, 20));
+    expect(findSpeech(wav([(900, .3), (900, 0)]), fromMs: 500), isNull);
+  });
+
+  test('cuts the recording to the word, still a valid WAV', () {
+    final cut = cutToSpeech(wav([(2000, 0), (400, .3), (3000, 0)], extraChunk: true), const SpeechSpan(2000, 2400));
+    expect((cut.length - 44) ~/ 32, 1100);   // 300 + 400 + 400 ms
+    expect(findSpeech(cut)!.startMs, closeTo(300, 20));
+  });
+
+  group('the mic does not close before you speak', () {
+    bool run(List<double> readings) {
+      final q = QuietStart(500);
+      var heard = false;
+      for (var i = 0; i < readings.length; i++) {
+        heard = (q.add(readings[i], (i + 1) * 60) ?? false) || heard;
+      }
+      return heard;
+    }
+
+    final start = [-160.0, -160.0, for (var i = 0; i < 7; i++) -46.0];   // 23-dic: a room at -46 dB, first readings empty
+    test('a noisy room or a knock is not a voice', () {
+      expect(run([...start, for (var i = 0; i < 30; i++) i.isEven ? -46.0 : -40.0]), isFalse);
+      expect(run([...start, -46, -15, -46, -46, -15, -46]), isFalse);
+      expect(run([-20, -20, -20, -20, -46, -46, -46, -46, -46, -46, -46, -46, -46]), isFalse);   // noise before the picture
+    });
+    test('a word is', () => expect(run([...start, -46, -46, -25, -22, -28, -46]), isTrue));
   });
 
   test('silence, noise or a broken file give no time', () {

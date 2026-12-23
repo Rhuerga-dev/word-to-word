@@ -31,7 +31,7 @@ class _Audio extends AppAudio {
   @override
   void stopRecording() => rec != null && !rec!.isCompleted ? rec!.complete(Recording(Uint8List(0), false, 0)) : null;
   @override
-  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady}) {
+  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady, int quietMs = 0}) {
     rec = Completer();
     onReady?.call();
     return rec!.future;
@@ -141,7 +141,7 @@ void main() {
     final (audio, repo) = await pump(t);
     await t.tap(find.text('Empezar'));
     await start(t);
-    audio.rec!.complete(Recording(wav([(3000, 0)]), false, 3000));
+    audio.rec!.complete(Recording(wav([(3000, 0)]), true, 3000));   // «heard» something, but there is no voice in it
     await t.pump();
     await t.pump();
     expect(find.text('No te oí. Dilo un poco más alto.'), findsOneWidget);

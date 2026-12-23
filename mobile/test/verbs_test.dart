@@ -48,7 +48,7 @@ class _FakeAudio extends AppAudio {
   @override
   void stopRecording() {}
   @override
-  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady}) async => Recording(Uint8List.fromList([1, 2, 3]), true, 900);
+  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady, int quietMs = 0}) async => Recording(Uint8List.fromList([1, 2, 3]), true, 900);
 }
 
 /// Server stand-in: right if the family and the past match, like the real one.

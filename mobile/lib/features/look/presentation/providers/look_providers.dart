@@ -76,7 +76,8 @@ class LookController extends Notifier<LookState> {
     try {
       final rec = await _audio.record(
         maxMs: _maxAnswerMs + pause.inMilliseconds,
-        silenceMs: 700,
+        silenceMs: 900,
+        quietMs: pause.inMilliseconds,
         onReady: () {
           clock.start();
           Timer(pause, () {
@@ -91,9 +92,10 @@ class LookController extends Notifier<LookState> {
       if (_skipping) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider).skip(word));
       final from = shownAt;
       final span = from == null ? null : findSpeech(rec.wav, fromMs: from);
-      if (span == null && !rec.heard && !rec.maybeVoice) return _again(tr('No te oí. Dilo un poco más alto.'));
-      final timing = LookTiming.from(span, pictureAtMs: from ?? 0);
-      await _finish(timing, () => ref.read(lookRepositoryProvider).answer(word, rec.wav, timing));
+      // No voice after the picture: it is never sent as an answer (it would come back as a failure).
+      if (span == null) return _again(tr('No te oí. Dilo un poco más alto.'));
+      final timing = LookTiming.from(span, pictureAtMs: from ?? 0), voice = cutToSpeech(rec.wav, span);
+      await _finish(timing, () => ref.read(lookRepositoryProvider).answer(word, voice, timing));
     } catch (e) {
       if (_alive) _again('$e');
     }

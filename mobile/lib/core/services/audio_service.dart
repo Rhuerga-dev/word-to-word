@@ -146,7 +146,9 @@ class AppAudio {
   /// Graba hasta [maxMs] o hasta [silenceMs] de silencio después de hablar.
   /// Devuelve el WAV (16 kHz mono) y si se oyó voz. [onVoice] avisa cuando empiezas a hablar.
   /// [onReady]: the mic is open and recording (used to time a reaction against the recording itself).
-  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady}) async {
+  /// [quietMs]: nobody is expected to speak during this first part. It only measures the noise of the room, and nothing
+  /// heard in it counts as your voice (without it, a noise there closed the mic before you spoke).
+  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady, int quietMs = 0}) async {
     await _configure();
     if (!await _rec.hasPermission()) throw ApiException(tr('Permite el micrófono en Ajustes para hablar con la app.'));
     final dir = await getTemporaryDirectory();
@@ -173,9 +175,24 @@ class AppAudio {
     final floor = <double>[];
     var threshold = -40.0;
     var peak = -160.0;
+    final quiet = quietMs > 0 ? QuietStart(quietMs) : null;
+    final clock = Stopwatch()..start();
     final done = _stopRec = Completer<void>();
-    final sub = _rec.onAmplitudeChanged(const Duration(milliseconds: 120)).listen((a) {
+    final sub = _rec.onAmplitudeChanged(Duration(milliseconds: quiet == null ? 120 : 60)).listen((a) {
       final db = a.current;
+      if (quiet != null) {
+        final voice = quiet.add(db, clock.elapsedMilliseconds);
+        if (voice == null) return;   // still measuring the room
+        if (db > peak) peak = db;
+        if (voice) {
+          if (!heard) onVoice?.call();
+          heard = true;
+          silentSince = DateTime.now();
+        } else if (heard && DateTime.now().difference(silentSince).inMilliseconds > silenceMs) {
+          if (!done.isCompleted) done.complete();
+        }
+        return;
+      }
       if (db > peak) peak = db;
       // Umbral según el ruido de fondo de los primeros ~0,4 s (el más bajo, por si ya empezaste a hablar).
       // Más sensible que antes: con la reducción de ruido de Android la voz llega bastante baja.
@@ -198,7 +215,7 @@ class AppAudio {
     final file = File(out ?? path);
     final bytes = file.existsSync() ? await file.readAsBytes() : Uint8List(0);
     if (file.existsSync()) await file.delete();
-    final floorDb = floor.isEmpty ? -160.0 : floor.reduce((x, y) => x < y ? x : y);
+    final floorDb = quiet != null ? quiet.floor : floor.isEmpty ? -160.0 : floor.reduce((x, y) => x < y ? x : y);
     return Recording(bytes, heard, DateTime.now().difference(started).inMilliseconds, peakDb: peak, floorDb: floorDb);
   }
 
@@ -233,6 +250,33 @@ class AppAudio {
   void dispose() {
     _player.dispose();
     _rec.dispose();
+  }
+}
+
+/// Tells your voice from the noise of the room, for a recording that starts with [quietMs] in which nobody speaks.
+class QuietStart {
+  QuietStart(this.quietMs);
+  final int quietMs;
+  final _noise = <double>[];
+  var _loud = 0;
+
+  /// The usual noise: the middle value, without the first readings (the iPhone gives about -160 until the mic is open).
+  double get floor {
+    final real = [for (final d in _noise) if (d > -100) d]..sort();
+    return real.isEmpty ? -60 : real[real.length ~/ 2];
+  }
+
+  double get threshold => (floor + 10).clamp(-52.0, -20.0);
+
+  /// One loudness reading: null = still in the quiet part; then, whether it is voice. Two readings in a row are needed:
+  /// a tap or a knock is shorter than the shortest word.
+  bool? add(double db, int atMs) {
+    if (atMs <= quietMs) {
+      _noise.add(db);
+      return null;
+    }
+    _loud = db > threshold ? _loud + 1 : 0;
+    return _loud >= 2;
   }
 }
 

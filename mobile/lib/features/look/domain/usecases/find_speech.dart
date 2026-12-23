@@ -5,6 +5,7 @@ import '../entities/look.dart';
 
 /// Finds the voice in a WAV (16-bit mono) by its loudness in 10 ms steps, much finer than the recorder's live meter.
 /// The noise level comes from the quietest part; a sound must last [minMs] to count (a click or a tap does not).
+/// A sound already going on at [fromMs] is not an answer to the picture, so it is skipped.
 /// Null when there is no voice. Pure: only bytes in, times out.
 SpeechSpan? findSpeech(Uint8List wav, {int minMs = 60, int fromMs = 0}) {
   final (data, rate) = _pcm(wav);
@@ -36,13 +37,38 @@ SpeechSpan? findSpeech(Uint8List wav, {int minMs = 60, int fromMs = 0}) {
     while (j < n && db[j] >= limit) {
       j++;
     }
-    if ((j - i) * 10 >= minMs) {
+    if ((j - i) * 10 >= minMs && !(first > 0 && i == first)) {
       start ??= i;
       end = j;
     }
     i = j;
   }
   return start == null ? null : SpeechSpan(start * 10, end! * 10);
+}
+
+/// Only the word: the part of [wav] with the voice plus a margin. What the server gets, so that neither the wait nor
+/// the noise after the word confuses it.
+Uint8List cutToSpeech(Uint8List wav, SpeechSpan span, {int beforeMs = 300, int afterMs = 400}) {
+  final (data, rate) = _pcm(wav);
+  if (data == null) return wav;
+  int at(int ms) => min(data.lengthInBytes ~/ 2, max(0, ms * rate ~/ 1000)) * 2;
+  final from = at(span.startMs - beforeMs), to = at(span.endMs + afterMs), size = to - from;
+  final out = Uint8List(44 + size), b = ByteData.sublistView(out);
+  void text(int i, String s) => out.setAll(i, s.codeUnits);
+  text(0, 'RIFF');
+  b.setUint32(4, 36 + size, Endian.little);
+  text(8, 'WAVEfmt ');
+  b.setUint32(16, 16, Endian.little);
+  b.setUint16(20, 1, Endian.little);
+  b.setUint16(22, 1, Endian.little);
+  b.setUint32(24, rate, Endian.little);
+  b.setUint32(28, rate * 2, Endian.little);
+  b.setUint16(32, 2, Endian.little);
+  b.setUint16(34, 16, Endian.little);
+  text(36, 'data');
+  b.setUint32(40, size, Endian.little);
+  out.setRange(44, 44 + size, data.buffer.asUint8List(data.offsetInBytes + from, size));
+  return out;
 }
 
 /// The samples and the sample rate, walking the WAV chunks (the header is not always 44 bytes on iPhone).

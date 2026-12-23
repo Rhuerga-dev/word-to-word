@@ -19,6 +19,10 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
 - **23-dic, con su OK**: copia `~/Backups/w2w/database-20261223-1231-before-look.sqlite`, servidor en main (0a4138d), tabla creada.
   Release de Shorebird **ios 1.0.17+19** (development) y `W2W-1.0.17-iPhone.zip` en iCloud. Su iPhone tenía la 1.0.15 (17): esta
   trae también la F2, así que hay que probar lo de la F2 (grabar, recordatorios, modo avión). Android 1.0.17: sin compilar.
+- **1.ª prueba en su iPhone (23-dic, 1.0.17 instalada por el iMac)**: 2 bien, 2 saltadas, 6 mal; 4 de las 6 eran un fallo de la app: un
+  ruido de la sala contaba como voz y el micro se cerraba antes de que hablara. Arreglado en la rama (`QuietStart`: mide el ruido
+  antes del dibujo y pide 2 lecturas seguidas; sin voz tras el dibujo no se envía nada; se manda solo el trozo de la palabra).
+  Solo Dart → parche de Shorebird ios 1.0.17+19, **pendiente de su OK**. El servidor apunta en el log por qué rechaza cada una.
 - **Falta**: instalarla y probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).
   **Sin probar en un teléfono**: el retraso real del micro del iPhone (con AirPods el tiempo saldrá algo más alto).
 ## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
