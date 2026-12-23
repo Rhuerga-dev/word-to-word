@@ -7,17 +7,19 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
-## «Mira y dilo» · pantalla y tiempos (23-dic) — rama `look-and-say` (sale de `f2-riverpod3`), SIN publicar
+## «Mira y dilo» · pantalla y tiempos (23-dic) — servidor PUBLICADO; app 1.0.17+19 COMPILADA, sin instalar (rama `look-and-say`, incluye F2)
 Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de evaluar».
 - **App** (`mobile/lib/features/look/`, tres capas; Practicar → «Mira y dilo», solo si el servidor lo ofrece): 10 dibujos; abre el
   micro, 0,5 s después sale el dibujo, y del propio WAV se saca reacción (dibujo → voz) y duración (`findSpeech`, pasos de 10 ms).
   Acierto = pasa solo; fallo = espera. «No la sé». Final: aciertos, reacción media frente a la de antes y las que volverán.
 - **Servidor**: `GET /api/look`, `POST /api/look/{word}` (audio + `reaction_ms` + `speak_ms`, o `skipped`). Primero la nota de
   pronunciación contra la palabra esperada (≥ 60 = la dijo; Azure, 0,5 s); si duda, Whisper local (sinónimos). Medido con voces
-  sintéticas: Whisper solo entendía el 73 % de las palabras sueltas; con la nota, 25 de 27 (las que riman, door/store, cuelan). Detrás de `W2W_MODULES`. Tabla nueva `look_attempts` (**migración:
-  copia de la base y OK de Reynaldo**). No toca FSRS: usa las 253 palabras, no solo las estudiadas (él solo tenía 7 con dibujo).
+  sintéticas: Whisper solo entendía el 73 % de las palabras sueltas; con la nota, 25 de 27 (las que riman, door/store, cuelan). Detrás de `W2W_MODULES`. Tabla nueva `look_attempts` (creada). No toca FSRS: usa las 253 palabras, no solo las estudiadas (él solo tenía 7 con dibujo).
   Vuelven antes las falladas y las que tardan > 3 s (`modules.look.slow_ms`). Homófonos y cifras («2», «son») cuentan.
-- **Falta**: OK para publicar la parte del servidor (se puede llevar sola a main) y parche/versión sobre 1.0.16+18 en su iPhone.
+- **23-dic, con su OK**: copia `~/Backups/w2w/database-20261223-1231-before-look.sqlite`, servidor en main (0a4138d), tabla creada.
+  Release de Shorebird **ios 1.0.17+19** (development) y `W2W-1.0.17-iPhone.zip` en iCloud. Su iPhone tenía la 1.0.15 (17): esta
+  trae también la F2, así que hay que probar lo de la F2 (grabar, recordatorios, modo avión). Android 1.0.17: sin compilar.
+- **Falta**: instalarla y probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).
   **Sin probar en un teléfono**: el retraso real del micro del iPhone (con AirPods el tiempo saldrá algo más alto).
 ## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
 - Flutter 3.50.3 + Riverpod 3.5 + go_router 18, notificaciones 23, record 7, secure_storage 11… Hecha en la PC (Flutter en ~/development/flutter); iMac solo compila.
