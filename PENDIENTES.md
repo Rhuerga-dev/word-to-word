@@ -30,6 +30,10 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
 - **Rondas 4 y 5, con fotos (parche 3): 8/10 y 10/10**, reacción 1,3–1,4 s. Tocaba «No la sé» por error (salía donde estaba
   «Siguiente»): ahora aparece a los 2,5 s y, si ya había dicho algo, cuenta lo dicho. Hecho en la rama; **parche 4 pendiente de su OK**.
 - **Siguiente (23-dic, decidido por él): frases con foto** («I need a coffee»). Enseñarle el diseño antes de programar.
+- **Dibujos animados para las frases (23-dic, hechos con código, gratis)**: `tools/look-clips/` (`scenes.js` + `render.py` → WebP animado,
+  480 px, 24 fps, 3 s, 350–560 KB). 10 escenas «be + -ing». Aún NO están en la app.
+- **Rumbo (23-dic, decidido por él)**: «hay mucha información regada» → sintetizar la app; y un camino lógico y educativo de 0 a 100, donde la
+  IA sugiere cambios según cada alumno. Propuesta: 3 pestañas (Hoy con un botón · Practicar · Yo). Falta su OK al diseño.
 - **Idea (23-dic, suya)**: cámara frontal para la pronunciación → «modo espejo» (labios y mandíbula, vídeo solo en el teléfono); necesita
   versión nueva con permiso de cámara. Después de que «Mira y dilo» vaya bien.
 - **Falta**: probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).

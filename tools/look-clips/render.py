@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).parent
-FRAMES, COLS, FPS = 36, 6, 12
+FRAMES, COLS, FPS = 72, 9, 24
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--size', type=int, default=480); a.add_argument('--only')
@@ -23,7 +23,7 @@ def main():
             subprocess.run([chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', f'--window-size={s*COLS},{s*rows}', f'--screenshot={shot}', page.as_uri()], check=True, capture_output=True)
             im = Image.open(shot).convert('RGB')
             fr = [im.crop((i % COLS * s, i // COLS * s, i % COLS * s + s, i // COLS * s + s)) for i in range(FRAMES)]
-        fr[0].save(out / f'{n}.webp', save_all=True, append_images=fr[1:], duration=round(1000 / FPS), loop=0, quality=72, method=4)
+        fr[0].save(out / f'{n}.webp', save_all=True, append_images=fr[1:], duration=[42, 42, 41] * (FRAMES // 3), loop=0, quality=66, method=4)
         print(n, (out / f'{n}.webp').stat().st_size // 1024, 'KB')
 
 main()
