@@ -145,7 +145,8 @@ class AppAudio {
 
   /// Graba hasta [maxMs] o hasta [silenceMs] de silencio después de hablar.
   /// Devuelve el WAV (16 kHz mono) y si se oyó voz. [onVoice] avisa cuando empiezas a hablar.
-  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice}) async {
+  /// [onReady]: the mic is open and recording (used to time a reaction against the recording itself).
+  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady}) async {
     await _configure();
     if (!await _rec.hasPermission()) throw ApiException(tr('Permite el micrófono en Ajustes para hablar con la app.'));
     final dir = await getTemporaryDirectory();
@@ -165,6 +166,7 @@ class AppAudio {
       ),
       path: path,
     );
+    onReady?.call();
     final started = DateTime.now();
     var heard = false;
     var silentSince = DateTime.now();

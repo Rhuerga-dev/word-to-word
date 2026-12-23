@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\EarController;
 use App\Http\Controllers\Api\ExperimentController;
 use App\Http\Controllers\Api\I18nController;
 use App\Http\Controllers\Api\LevelController;
+use App\Http\Controllers\Api\LookController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\ModuleTestController;
 use App\Http\Controllers\Api\PaceController;
@@ -86,6 +87,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/words/{word}/review', [StudyController::class, 'review']);
     // Spoken review (plan-modulos F4): only with modules on (404 otherwise).
     Route::post('/words/{word}/speak-review', [SpeakReviewController::class, 'store'])->middleware('throttle:30,1');
+    // «Mira y dilo»: a round of pictures and each spoken answer, with its reaction time. 404 when modules are off.
+    Route::get('/look', [LookController::class, 'index'])->middleware('throttle:30,1,look');
+    Route::post('/look/{word}', [LookController::class, 'answer'])->middleware('throttle:60,1,look-answer');
     Route::post('/words/{word}/ear', [EarController::class, 'answer'])->middleware('throttle:120,1');
     Route::get('/ear', [EarController::class, 'index']);
     Route::get('/words/lookup', [EarController::class, 'lookup'])->middleware('throttle:60,1');

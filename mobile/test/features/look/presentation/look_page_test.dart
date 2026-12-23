@@ -1,0 +1,168 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:word_to_word/core/network/api_client.dart';
+import 'package:word_to_word/core/services/audio_service.dart';
+import 'package:word_to_word/core/theme/app_theme.dart';
+import 'package:word_to_word/features/look/domain/entities/look.dart';
+import 'package:word_to_word/features/look/domain/repositories/look_repository.dart';
+import 'package:word_to_word/features/look/presentation/providers/look_providers.dart';
+import 'package:word_to_word/features/look/presentation/screens/look_page.dart';
+
+import '../../../support/test_fonts.dart';
+import '../domain/find_speech_test.dart' show wav;
+
+const _shots = String.fromEnvironment('LOOK_SHOTS');
+
+class _Audio extends AppAudio {
+  _Audio() : super(Api());
+  Completer<Recording>? rec;
+  final said = <String>[];
+  @override
+  Future<void> say(String text, {String lang = 'en', bool slow = false}) async => said.add(text);
+  @override
+  Future<void> stopVoice() async {}
+  @override
+  void stopRecording() => rec != null && !rec!.isCompleted ? rec!.complete(Recording(Uint8List(0), false, 0)) : null;
+  @override
+  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady}) {
+    rec = Completer();
+    onReady?.call();
+    return rec!.future;
+  }
+}
+
+class _Repo implements LookRepository {
+  LookResult result = LookResult.right;
+  final times = <LookTiming>[];
+  int skips = 0;
+  @override
+  Future<LookRound> round() async => const LookRound(avgReactionMs: 2400, total: 253, words: [
+        LookWord(id: 1, word: 'car', translation: 'coche', picture: '🚗', lastReactionMs: 2100),
+        LookWord(id: 2, word: 'train', translation: 'tren', picture: '🚆'),
+      ]);
+  @override
+  Future<LookVerdict> answer(LookWord word, Uint8List wav, LookTiming timing) async {
+    times.add(timing);
+    return LookVerdict(result: result, heard: result == LookResult.right ? word.word : 'table', score: result == LookResult.right ? 88 : null,
+        feedback: result == LookResult.right ? '¡Bien! Dijiste «${word.word}».' : 'No era esa. La palabra es «${word.word}» (${word.translation}).', xp: 1);
+  }
+
+  @override
+  Future<LookVerdict> skip(LookWord word) async {
+    skips++;
+    return LookVerdict(result: LookResult.skipped, feedback: 'Es «${word.word}» (${word.translation}).');
+  }
+}
+
+void main() {
+  setUpAll(useTestFonts);
+  final boundary = GlobalKey();
+
+  Future<(_Audio, _Repo)> pump(WidgetTester t) async {
+    t.view.physicalSize = const Size(1080, 2200);
+    t.view.devicePixelRatio = 2.625;
+    addTearDown(t.view.reset);
+    final audio = _Audio(), repo = _Repo();
+    await t.pumpWidget(ProviderScope(
+      overrides: [audioProvider.overrideWithValue(audio), lookRepositoryProvider.overrideWithValue(repo)],
+      child: RepaintBoundary(key: boundary, child: MaterialApp(theme: W.theme(), debugShowCheckedModeBanner: false, home: const LookPage())),
+    ));
+    await t.pump();
+    await t.pump();
+    return (audio, repo);
+  }
+
+  Future<void> shot(WidgetTester t, String name) async {
+    if (_shots.isEmpty) return;
+    await t.runAsync(() async {
+      final img = await (boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 1.5);
+      File('$_shots/$name.png').writeAsBytesSync((await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> start(WidgetTester t) async {
+    await t.pump(LookController.pause);
+    await t.pump();
+  }
+
+  testWidgets('the picture comes after the pause, the times are measured and it goes on by itself', (t) async {
+    final (audio, repo) = await pump(t);
+    expect(find.byKey(const Key('look-picture')), findsNothing);
+    expect(find.text('coche'), findsNothing);
+    await shot(t, '1-start');
+    await t.tap(find.text('Empezar'));
+    await t.pump();
+    expect(find.byKey(const Key('look-picture')), findsNothing);   // the mic is open, no picture yet
+    await start(t);
+    expect(find.text('🚗'), findsOneWidget);
+    expect(find.text('car'), findsNothing);
+    await shot(t, '2-picture');
+
+    audio.rec!.complete(Recording(wav([(1700, 0), (400, .3), (700, 0)]), true, 2800));
+    await t.pump();
+    await t.pump();
+    expect(repo.times.single.reactionMs, closeTo(1700, 60));   // the test clock does not run between onReady and the frame
+    expect(repo.times.single.speakMs, closeTo(400, 30));
+    expect(find.text('car'), findsOneWidget);
+    expect(find.text('0,4 s'), findsOneWidget);
+    expect(find.text('88'), findsOneWidget);
+    expect(find.textContaining('la última vez: 2,1 s'), findsOneWidget);
+    expect(audio.said, ['car']);
+    await shot(t, '3-right');
+    await t.pump(const Duration(milliseconds: 1300));
+    await start(t);
+    expect(find.text('🚆'), findsOneWidget);   // next one, no tap
+
+    repo.result = LookResult.wrong;
+    audio.rec!.complete(Recording(wav([(900, 0), (400, .3), (700, 0)]), true, 2000));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Oí: «table»'), findsOneWidget);
+    expect(find.text('Reacción'), findsNothing);
+    await shot(t, '4-wrong');
+    await t.pump(const Duration(seconds: 5));
+    expect(find.text('Siguiente'), findsOneWidget);   // wrong: it waits for you
+    await t.tap(find.text('Siguiente'));
+    await t.pump();
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('fallada'), findsOneWidget);
+    expect(find.textContaining('Más rápido que antes'), findsOneWidget);
+    await shot(t, '5-end');
+  });
+
+  testWidgets('«No la sé» shows the word; silence asks again and sends nothing', (t) async {
+    final (audio, repo) = await pump(t);
+    await t.tap(find.text('Empezar'));
+    await start(t);
+    audio.rec!.complete(Recording(wav([(3000, 0)]), false, 3000));
+    await t.pump();
+    await t.pump();
+    expect(find.text('No te oí. Dilo un poco más alto.'), findsOneWidget);
+    expect(repo.times, isEmpty);
+    await t.tap(find.text('Otra vez'));
+    await start(t);
+    await t.tap(find.text('No la sé'));
+    await t.pump();
+    await t.pump();
+    expect(repo.skips, 1);
+    expect(find.text('car'), findsOneWidget);
+    expect(find.text('Siguiente'), findsOneWidget);
+  });
+
+  testWidgets('leaving in the middle closes the mic without errors', (t) async {
+    final (audio, repo) = await pump(t);
+    await t.tap(find.text('Empezar'));
+    await start(t);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+    expect(audio.rec!.isCompleted, isTrue);
+    expect(repo.times, isEmpty);
+  });
+}

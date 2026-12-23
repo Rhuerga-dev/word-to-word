@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/home/presentation/home_shell.dart';
+import '../../features/look/presentation/screens/look_page.dart';
 import '../../features/path/presentation/path_page.dart';
 import '../../features/pet/presentation/pet_page.dart';
 import '../../features/practice/presentation/practice_page.dart';
@@ -78,6 +79,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.words, parentNavigatorKey: rootKey, builder: (_, _) => const WordsPage()),
       GoRoute(path: Routes.pet, parentNavigatorKey: rootKey, builder: (_, _) => const PetPage()),
       GoRoute(path: Routes.classicToday, parentNavigatorKey: rootKey, builder: (_, _) => const ClassicTodayPage()),
+      GoRoute(path: Routes.look, parentNavigatorKey: rootKey, builder: (_, _) => const LookPage()),
       verbsRoute(parentNavigatorKey: rootKey),
       GoRoute(
         path: Routes.session,

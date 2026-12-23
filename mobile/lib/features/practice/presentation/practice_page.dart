@@ -6,6 +6,7 @@ import '../../today/presentation/today_providers.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../look/presentation/providers/look_providers.dart';
 import '../../session/data/session_plan.dart';
 import '../data/practice_repository.dart';
 import 'practice_providers.dart';
@@ -53,6 +54,8 @@ class PracticePage extends ConsumerWidget {
             // El mismo icono que la narración: uno nuevo no cabría en un parche.
             _tile(Icons.timer_outlined, tr('Repetir como un nativo'), tr('Escucha y repite 5 frases'), () => run(const [ShadowStep()], tr('Shadowing'))),
           _label(tr('Palabras y sonidos')),
+          if (ref.watch(lookAvailableProvider).value ?? false)
+            _tile(Icons.mic, tr('Mira y dilo'), tr('Ves un dibujo y lo dices en inglés'), () => context.push(Routes.look)),
           _tile(Icons.style_outlined, tr('Fichas'), d.cards.isEmpty ? tr('nada pendiente hoy') : tr('{0} para hoy', [d.cards.length]),
               () => context.push(Routes.words)),
           // Irregular verbs by family (learn + game). Existing icon: a new one would not ship in a Shorebird patch.

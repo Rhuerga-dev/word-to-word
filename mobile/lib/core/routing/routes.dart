@@ -22,6 +22,9 @@ abstract class Routes {
   static const verbsGame = '/verbs/game';
   static const verbsFamily = '/verbs/family';
 
+  /// «Mira y dilo»: name the picture in English, with the reaction time.
+  static const look = '/look';
+
   /// La sesión recibe su SessionPlan en `extra`.
   static const session = '/session';
 }

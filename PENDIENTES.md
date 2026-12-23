@@ -7,6 +7,19 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
+## «Mira y dilo» · pantalla y tiempos (23-dic) — rama `look-and-say` (sale de `f2-riverpod3`), SIN publicar
+Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de evaluar».
+- **App** (`mobile/lib/features/look/`, tres capas; Practicar → «Mira y dilo», solo si el servidor lo ofrece): 10 dibujos; abre el
+  micro, 0,5 s después sale el dibujo, y del propio WAV se saca reacción (dibujo → voz) y duración (`findSpeech`, pasos de 10 ms).
+  Acierto = pasa solo; fallo = espera. «No la sé». Final: aciertos, reacción media frente a la de antes y las que volverán.
+- **Servidor**: `GET /api/look`, `POST /api/look/{word}` (audio + `reaction_ms` + `speak_ms`, o `skipped`). Primero la nota de
+  pronunciación contra la palabra esperada (≥ 60 = la dijo; Azure, 0,5 s); si duda, Whisper local (sinónimos). Medido con voces
+  sintéticas: Whisper solo entendía el 73 % de las palabras sueltas; con la nota, 25 de 27 (las que riman, door/store, cuelan). Detrás de `W2W_MODULES`. Tabla nueva `look_attempts` (**migración:
+  copia de la base y OK de Reynaldo**). No toca FSRS: usa las 253 palabras, no solo las estudiadas (él solo tenía 7 con dibujo).
+  Vuelven antes las falladas y las que tardan > 3 s (`modules.look.slow_ms`). Homófonos y cifras («2», «son») cuentan.
+- **Falta**: OK para publicar la parte del servidor (se puede llevar sola a main) y parche/versión sobre 1.0.16+18 en su iPhone.
+  **Sin probar en un teléfono**: el retraso real del micro del iPhone (con AirPods el tiempo saldrá algo más alto).
+
 ## Módulos · servidor de F3–F7 PUBLICADO (16-dic-2026) — interruptor APAGADO
 Todo detrás de `W2W_MODULES` (off). 547 tests ✓. Falta la parte de la app (Flutter, tras la F2 en el iMac) y la F8 (limpieza).
 - **F5** (54ab514) prueba del módulo: `POST /api/modules/{n}/test` (30 palabras, falladas primero, solo el español) y `/test/answer` (como «dila en inglés»; sin IA, sin tocar FSRS ni XP). ≥80 % → aprobado y se abre el siguiente; si no, lista de falladas y puede repetir ya. Estado en caché 24 h; resultado en `module_progress`.

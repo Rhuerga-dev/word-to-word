@@ -19,7 +19,7 @@ class _FakeAudio extends AppAudio {
 
   /// Graba "silencio": no te oye.
   @override
-  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice}) async =>
+  Future<Recording> record({int maxMs = 6000, int silenceMs = 1200, void Function()? onVoice, void Function()? onReady}) async =>
       Recording(Uint8List(0), false, maxMs);
 }
 
