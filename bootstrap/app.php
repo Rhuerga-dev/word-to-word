@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [\App\Http\Middleware\DemoGuard::class]);
         // Sin sesión en la API: 401 en JSON. Antes buscaba la ruta «login» (no existe) y daba 500.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') || $request->expectsJson() ? null : '/app/');
+        // Security events for the «Seguridad» screen of the Huerga Labs panel. Keep it the LAST prepend: that makes it the
+        // outermost middleware, so it also sees what the others reject.
+        $middleware->prepend(\App\Http\Middleware\LogSecurityEvents::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -43,6 +43,11 @@ Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de e
   versión nueva con permiso de cámara. Después de que «Mira y dilo» vaya bien.
 - **Falta**: probarla; si va bien, fusionar `look-and-say` en main (lleva `f2-riverpod3` dentro).
   **Sin probar en un teléfono**: el retraso real del micro del iPhone (con AirPods el tiempo saldrá algo más alto).
+## Registro de seguridad (23-dic-2026) — PUBLICADO el 23-dic
+- `LogSecurityEvents` anota en `storage/logs/security.jsonl` entradas buenas y fallidas (API, registro y contraseña nueva), 429, 403, escáneres y
+  errores 5xx, para la pantalla «Seguridad» del panel. Nunca contraseñas, códigos ni correos completos.
+- Falta: OK de Reynaldo para fusionar a main. El mismo código va en las 8 apps: un arreglo aquí se copia a las demás.
+
 ## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
 - Flutter 3.50.3 + Riverpod 3.5 + go_router 18, notificaciones 23, record 7, secure_storage 11… Hecha en la PC (Flutter en ~/development/flutter); iMac solo compila.
 - Shorebird: **release android 1.0.16+18** (AAB en iCloud `W2W-1.0.16-18.aab`) y **release ios 1.0.16+18** (`W2W-iPhone.zip` en iCloud, development).
