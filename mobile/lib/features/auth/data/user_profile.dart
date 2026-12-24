@@ -90,7 +90,9 @@ class SpanishInfo {
 
 /// El alumno con sesión iniciada (GET /me).
 class UserProfile {
-  const UserProfile({required this.name, required this.cefrLevel, required this.xpGoal, required this.reminder, this.spanish = const SpanishInfo(), this.profession, this.goal, this.brainyDefault});
+  const UserProfile({this.id = 0, required this.name, required this.cefrLevel, required this.xpGoal, required this.reminder, this.spanish = const SpanishInfo(), this.profession, this.goal, this.brainyDefault});
+  /// The account on the server (0 = unknown). What is kept on the phone for one account goes under it.
+  final int id;
   final String name;
   /// A qué se dedica ("tech", "health"…) y para qué quiere el inglés. null = no lo eligió (todo como siempre).
   final String? profession;
@@ -105,7 +107,7 @@ class UserProfile {
   final bool? brainyDefault;
 
   UserProfile withSpanish(SpanishInfo s) =>
-      UserProfile(name: name, cefrLevel: cefrLevel, xpGoal: xpGoal, reminder: reminder, spanish: s, profession: profession, goal: goal, brainyDefault: brainyDefault);
+      UserProfile(id: id, name: name, cefrLevel: cefrLevel, xpGoal: xpGoal, reminder: reminder, spanish: s, profession: profession, goal: goal, brainyDefault: brainyDefault);
 
   /// Nombre de pila para saludar ("" en la demo).
   String get firstName {
@@ -114,6 +116,7 @@ class UserProfile {
   }
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
+        id: asInt(j['id']),
         name: asString(j['name']),
         cefrLevel: asString(j['cefr_level'], 'A1'),
         xpGoal: asInt(j['xp_goal'], 100),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/reminder_service.dart';
+import '../../../core/network/api_client.dart';
 import '../data/auth_repository.dart';
 import '../data/user_profile.dart';
 
@@ -18,10 +19,14 @@ class AuthController extends AsyncNotifier<UserProfile?> {
     if (!await _repo.restoreToken()) return null;
     try {
       return await _repo.me();
-    } catch (_) {
-      await _repo.clear();
-      return null;
-    }
+    } on ApiException catch (e) {
+      if (e.status == 401) {
+        await _repo.clear();
+        return null;
+      }
+    } catch (_) {}
+    // No internet or a server error is not «session expired»: open with the last profile seen.
+    return _repo.savedProfile();
   }
 
   Future<void> login(String email, String password) async {

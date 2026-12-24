@@ -5,6 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/home/presentation/home_shell.dart';
+import '../../features/journey/domain/entities/journey.dart';
+import '../../features/journey/presentation/screens/journey_practice_page.dart';
+import '../../features/journey/presentation/screens/journey_session_page.dart';
+import '../../features/journey/presentation/screens/journey_today_page.dart';
+import '../../features/journey/presentation/screens/me_page.dart';
+import '../../features/journey/presentation/screens/stage_test_page.dart';
+import '../../features/journey/presentation/widgets/journey_switch.dart';
 import '../../features/look/domain/entities/look.dart';
 import '../../features/look/presentation/screens/look_page.dart';
 import '../../features/path/presentation/path_page.dart';
@@ -19,6 +26,7 @@ import '../../features/verbs/data/verbs.dart';
 import '../../features/verbs/presentation/verbs_page.dart';
 import '../../features/words/presentation/words_page.dart';
 import 'routes.dart';
+import '../theme/app_theme.dart';
 import '../widgets/w2w_loader.dart';
 
 /// Decide a dónde va cada ruta según la sesión. Pura, para poder probarla sin pantallas.
@@ -49,6 +57,9 @@ GoRoute verbsRoute({GlobalKey<NavigatorState>? parentNavigatorKey}) => GoRoute(
       ],
     );
 
+/// A screen that is a tab in the usual app, opened on its own from «Yo». It brings its own title.
+Widget _alone(Widget page) => Scaffold(backgroundColor: W.callBg, appBar: AppBar(backgroundColor: W.callBg), body: SafeArea(child: page));
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Cuando cambia la sesión (entrar, salir, token caducado), el router vuelve a decidir.
   final refresh = ValueNotifier(0);
@@ -70,18 +81,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: Routes.today, builder: (_, _) => const TodayPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.today, builder: (_, _) => const JourneySwitch(journey: JourneyTodayPage(), classic: TodayPage()))]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.path, builder: (_, _) => const PathPage())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.practice, builder: (_, _) => const PracticePage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.practice, builder: (_, _) => const JourneySwitch(journey: JourneyPracticePage(), classic: PracticePage()))]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.progress, builder: (_, _) => const ProgressPage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage())]),
+          // Only with 3 tabs (see HomeShell): the usual app never opens it.
+          StatefulShellBranch(routes: [GoRoute(path: Routes.me, builder: (_, _) => const MePage())]),
         ],
       ),
       GoRoute(path: Routes.words, parentNavigatorKey: rootKey, builder: (_, _) => const WordsPage()),
       GoRoute(path: Routes.pet, parentNavigatorKey: rootKey, builder: (_, _) => const PetPage()),
       GoRoute(path: Routes.classicToday, parentNavigatorKey: rootKey, builder: (_, _) => const ClassicTodayPage()),
       GoRoute(path: Routes.look, parentNavigatorKey: rootKey, builder: (_, _) => const LookPage()),
-      GoRoute(path: Routes.sentences, parentNavigatorKey: rootKey, builder: (_, _) => const LookPage(kind: LookKind.sentences)),
+      GoRoute(path: Routes.sentences, parentNavigatorKey: rootKey, builder: (_, state) => LookPage(kind: LookKind.sentences, title: state.extra is String ? state.extra! as String : null)),
+      GoRoute(path: Routes.myUnits, parentNavigatorKey: rootKey, builder: (_, _) => _alone(const PathPage())),
+      GoRoute(path: Routes.myProgress, parentNavigatorKey: rootKey, builder: (_, _) => _alone(const ProgressPage())),
+      GoRoute(path: Routes.mySettings, parentNavigatorKey: rootKey, builder: (_, _) => _alone(const SettingsPage())),
+      GoRoute(
+        path: Routes.journeySession,
+        parentNavigatorKey: rootKey,
+        pageBuilder: (_, state) => MaterialPage(fullscreenDialog: true, child: JourneySessionPage(only: state.extra is StepId ? state.extra! as StepId : null)),
+      ),
+      GoRoute(path: Routes.stageTest, parentNavigatorKey: rootKey, builder: (_, _) => const StageTestPage()),
       verbsRoute(parentNavigatorKey: rootKey),
       GoRoute(
         path: Routes.session,

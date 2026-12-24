@@ -61,8 +61,14 @@ class MistakeController extends Notifier<MistakeState> {
   final Mistake arg;
   Mistake get mistake => arg;
 
+  /// Recording now: leaving the screen must close the mic.
+  AppAudio? _recording;
+
   @override
-  MistakeState build() => const MistakeState();
+  MistakeState build() {
+    ref.onDispose(() => _recording?.stopRecording());
+    return const MistakeState();
+  }
 
   /// Envía lo que dijiste; devuelve false si no se entendió nada.
   Future<bool> _check(Uint8List wav) async {
@@ -74,8 +80,9 @@ class MistakeController extends Notifier<MistakeState> {
     try {
       r = await repo.reviewMistake(mistake.id, wav);
     } finally {
-      state = state.copyWith(checking: false);
+      if (ref.mounted) state = state.copyWith(checking: false);
     }
+    if (!ref.mounted) return false;
     if (r.silent) {
       state = state.copyWith(msg: tr('No se entendió. Prueba otra vez.'));
       return false;
@@ -91,6 +98,7 @@ class MistakeController extends Notifier<MistakeState> {
     final missed = [for (final (w, ok) in matchWords(target, heard).tokens) if (!ok) w];
     state = state.copyWith(loadingTips: true);
     final weak = await pending ?? const <WeakWord>[];
+    if (!ref.mounted) return;
     final pairs = weak.isEmpty ? [for (final w in missed) (w, const <String>[])] : [for (final w in weak) (w.word, w.phonemes)];
     // Queda otro intento: antes, practicar aparte la palabra que peor salió (si de verdad no se entendió).
     final drill = !state.finished && !state.drillDone && wordDrillOn(ref) ? pickDrill(weak, target, heard) : null;
@@ -105,18 +113,22 @@ class MistakeController extends Notifier<MistakeState> {
     if (state.recording || state.busy) return;
     state = state.copyWith(recording: true, msg: '');
     try {
+      _recording = audio;
       final rec = await audio.record(maxMs: 15000, silenceMs: 1100);
+      _recording = null;
+      if (!ref.mounted) return;
       // Ya terminó de grabar: el loader sale enseguida (antes de preparar el envío).
       state = state.copyWith(recording: false, checking: rec.heard || rec.maybeVoice);
       if (!rec.heard && !rec.maybeVoice) {
         state = state.copyWith(msg: tr('No te oí. Habla un poco más cerca.'));
-      } else if (await _check(rec.wav) && state.drill == null) {
+      } else if (await _check(rec.wav) && ref.mounted && state.drill == null) {
         await audio.say(mistake.correct);
       }
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(msg: '$e');
     }
-    state = state.copyWith(recording: false);
+    if (ref.mounted) state = state.copyWith(recording: false);
   }
 
   /// «Ya terminé»: tocar el micro mientras graba corta sin esperar el silencio.

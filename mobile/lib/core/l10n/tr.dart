@@ -31,5 +31,9 @@ String tr(String es, [List<Object?> args = const []]) {
   return s;
 }
 
+/// A text of the server that may carry numbers or words inside («Te faltó en 4 de 10»): translated when it is known, and
+/// never reported as missing (each one is different, so it would fill the dictionary).
+String trKnown(String es) => Lang.english ? (Lang.remote[es] ?? stringsEn[es] ?? es) : es;
+
 /// Plural sencillo: [one] si n == 1, si no [many] (los dos pasan por tr con n como {0}).
 String trn(num n, String one, String many) => tr(n == 1 ? one : many, [n]);

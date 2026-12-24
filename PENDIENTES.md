@@ -7,6 +7,18 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
+## Un solo botón y 3 pestañas · la app (23-dic) — en la rama `journey-app`, SIN publicar
+- **Qué es**: Hoy (un botón «Empezar», 4 pasos y como mucho una sugerencia) · Practicar (Hablar, Palabras, Oído) · Yo (las 10 etapas, la prueba,
+  progreso, unidades, Brainy y ajustes). Código en `mobile/lib/features/journey/` (tres capas). Contrato: `docs/contrato-camino.md`.
+- **Interruptor**: lo decide el servidor (`GET /api/journey`). 404 = las 5 pestañas de siempre. Se recuerda en el teléfono por cuenta; un fallo de red
+  nunca lo cambia.
+- **Arreglo que nota todo el mundo**: abrir la app sin internet ya no cierra la sesión (antes borraba el token); solo un 401 lo hace.
+- **También**: al salir de la charla con Brainy o de un error mientras graba, el micro se cierra.
+- **Orden para publicar** (con OK de Reynaldo): primero el servidor (rama `journey-server` + su migración), luego la app como parche sobre ios
+  1.0.17+19 (solo Dart, sin iconos ni librerías nuevas).
+- **Falta**: probarlo en un iPhone de verdad y contra el servidor real (aquí solo con servidor simulado); Android sin compilar.
+- «Tus errores» de las charlas ya no salen en el paso «Lo que fallaste» (el servidor cuenta imágenes y frases): siguen en Practicar.
+
 ## «Mira y dilo» · pantalla y tiempos (23-dic) — servidor PUBLICADO; app 1.0.17+19 COMPILADA, sin instalar (rama `look-and-say`, incluye F2)
 Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de evaluar».
 - **App** (`mobile/lib/features/look/`, tres capas; Practicar → «Mira y dilo», solo si el servidor lo ofrece): 10 dibujos; abre el
