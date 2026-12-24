@@ -111,6 +111,9 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
   /// The server accepts up to 20 messages per turn.
   static const maxHistory = 20;
 
+  /// Recording now: leaving the screen must close the mic.
+  BrainyVoice? _recording;
+
   @override
   BrainyTalkState build() {
     // Leaving the screen closes the speaking session (it counts as minutes spoken).
@@ -120,6 +123,7 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
     var last = const BrainyTalkState();
     listenSelf((_, next) => last = next);
     ref.onDispose(() {
+      _recording?.stopRecording();
       final id = last.sessionId;
       if (id != null && last.messages.any((m) => m.me)) {
         api.finish(id).catchError((Object _) {});
@@ -141,7 +145,8 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
   }
 
   /// The mic button: starts a turn, or (while listening) stops recording.
-  Future<void> tap(PetState pet) async {
+  /// [opener]: Brainy's first line, when it is not its usual one (the topic of «Empezar»).
+  Future<void> tap(PetState pet, {String? opener}) async {
     if (state.phase == BrainyPhase.listening) {
       _voice.stopRecording();
       return;
@@ -154,22 +159,28 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
       if (id == null) {
         state = state.copyWith(phase: BrainyPhase.starting);
         id = await _api.start();
+        if (!ref.mounted) return;
         state = state.copyWith(sessionId: id);
       }
       state = state.copyWith(phase: BrainyPhase.listening);
-      final rec = await _voice.record();
+      final voice = _recording = _voice;
+      final rec = await voice.record();
+      _recording = null;
+      if (!ref.mounted) return;
       if (!rec.heard) {
         state = state.copyWith(phase: BrainyPhase.idle, status: tr('No te oí. Toca el micro y habla.'));
         return;
       }
       state = state.copyWith(phase: BrainyPhase.checking);
       final said = (await _api.transcribe(id, rec.wav)).trim();
+      if (!ref.mounted) return;
       if (said.isEmpty) {
         state = state.copyWith(phase: BrainyPhase.idle, status: tr('No te entendí. Prueba otra vez.'));
         return;
       }
-      await send(said, talk.opener);
+      await send(said, opener ?? talk.opener);
     } catch (e) {
+      if (!ref.mounted) return;
       state = state.copyWith(phase: BrainyPhase.idle, status: '$e');
     }
   }
@@ -183,6 +194,7 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
     try {
       turn = await _api.talk(history(opener), state.sessionId ?? 0);
     } on ApiException catch (e) {
+      if (!ref.mounted) return;
       state = BrainyTalkState(
         messages: before,
         sessionId: state.sessionId,
@@ -191,6 +203,7 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
       );
       return;
     }
+    if (!ref.mounted) return;
     state = state.copyWith(
       phase: BrainyPhase.speaking,
       left: turn.left,
@@ -203,6 +216,7 @@ class BrainyTalkController extends Notifier<BrainyTalkState> {
     // The hearts went up on the server: show them now.
     ref.invalidate(petProvider);
     await _voice.say(turn.reply);
+    if (!ref.mounted) return;
     state = state.copyWith(phase: BrainyPhase.idle);
   }
 }

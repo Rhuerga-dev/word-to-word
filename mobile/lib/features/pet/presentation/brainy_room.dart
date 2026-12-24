@@ -31,7 +31,7 @@ class BrainyRoom extends ConsumerWidget {
       if (talk == null)
         Center(child: PetWithBubble(pet: pet, size: size))
       else ...[
-        _SaysBubble(opener: talk.opener),
+        BrainySays(opener: talk.opener),
         const SizedBox(height: 4),
         Center(child: PetFigure(pet: pet, size: size)),
         const SizedBox(height: 6),
@@ -46,8 +46,8 @@ class BrainyRoom extends ConsumerWidget {
 }
 
 /// What Brainy says: its opening line, then its last reply. A loader while it thinks.
-class _SaysBubble extends ConsumerWidget {
-  const _SaysBubble({required this.opener});
+class BrainySays extends ConsumerWidget {
+  const BrainySays({super.key, required this.opener});
   final String opener;
 
   @override
@@ -74,8 +74,11 @@ class _SaysBubble extends ConsumerWidget {
 
 /// The mic, a short status line and the chat (the student's lines with their gentle correction).
 class BrainyMic extends ConsumerWidget {
-  const BrainyMic({super.key, required this.pet});
+  const BrainyMic({super.key, required this.pet, this.opener});
   final PetState pet;
+
+  /// Brainy's first line when it is not its usual one.
+  final String? opener;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,7 +100,7 @@ class BrainyMic extends ConsumerWidget {
         child: MicButton(
           key: const ValueKey('brainy-mic'),
           recording: s.phase == BrainyPhase.listening,
-          onPressed: canTap ? () => ref.read(brainyTalkProvider.notifier).tap(pet) : null,
+          onPressed: canTap ? () => ref.read(brainyTalkProvider.notifier).tap(pet, opener: opener) : null,
         ),
       ),
       const SizedBox(height: 8),

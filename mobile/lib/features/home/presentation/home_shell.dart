@@ -7,6 +7,8 @@ import '../../../core/storage/offline_cache.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/tr.dart';
 import '../../../core/widgets/w2w_loader.dart';
+import '../../journey/presentation/providers/journey_providers.dart';
+import '../../today/presentation/today_providers.dart';
 import '../../experiments/data/brainy_experiment.dart';
 import '../../pet/data/pet.dart';
 import '../../pet/presentation/pet_birth.dart';
@@ -15,6 +17,7 @@ import '../../../core/services/reminder_service.dart';
 import '../../../core/services/brainy_alerts.dart';
 
 /// Las 5 pestañas con la barra de abajo. Cada pestaña guarda su posición al cambiar.
+/// When the server has the path for this account, 3 tabs: Hoy · Practicar · Yo.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -43,6 +46,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     });
   }
 
+  /// Branches of the router: Hoy, Camino, Practicar, Progreso, Ajustes, Yo.
+  static const _practice = 2, _me = 5;
+
+  /// 3 tabs → branch of each one.
+  static const _journeyTabs = [0, _practice, _me];
+
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
@@ -56,6 +65,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final update = ref.watch(appUpdateProvider);
     ref.watch(brainyAlertsSyncProvider); // avisos de la mascota (solo en Modo Brainy)
     ref.watch(brainyExperimentReporterProvider); // experimento A/B: informa del Modo Brainy en uso (si lo hay)
+    final journey = ref.watch(journeyModeProvider);
+    if (journey == null) {
+      ref.watch(todayProvider);   // both apps use it: it loads meanwhile
+      return const W2WLoadingScreen();   // a moment, so that one app never flashes before the other
+    }
+    if (!journey && shell.currentIndex == _me) {
+      // The path was just turned off for this account while «Yo» was open.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) shell.goBranch(0);
+      });
+    }
     return Scaffold(
       backgroundColor: W.callBg,
       body: SafeArea(
@@ -71,8 +91,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           Expanded(child: shell),
         ]),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
+      bottomNavigationBar: journey ? _journeyBar(shell) : NavigationBar(
+        selectedIndex: shell.currentIndex == _me ? 0 : shell.currentIndex,
         onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('Hoy')),
@@ -83,6 +103,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           NavigationDestination(icon: const Icon(Icons.settings), label: tr('Ajustes')),
         ],
       ),
+    );
+  }
+
+  Widget _journeyBar(StatefulNavigationShell shell) {
+    final at = _journeyTabs.indexOf(shell.currentIndex), tab = at < 0 ? 2 : at;   // the old tabs belong to «Yo» now
+    return NavigationBar(
+      selectedIndex: tab,
+      onDestinationSelected: (i) => shell.goBranch(_journeyTabs[i], initialLocation: i == tab),
+      destinations: [
+        NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: tr('Hoy')),
+        NavigationDestination(icon: const Icon(Icons.mic_none), selectedIcon: const Icon(Icons.mic), label: tr('Practicar')),
+        NavigationDestination(icon: const Icon(Icons.map_outlined), selectedIcon: const Icon(Icons.map), label: tr('Yo')),
+      ],
     );
   }
 }

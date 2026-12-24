@@ -17,6 +17,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/profession_picker.dart';
 import '../../feedback/presentation/suggestion_dialog.dart';
 import 'course_card.dart';
+import '../../journey/presentation/providers/journey_providers.dart';
 import '../../pet/data/pet_repository.dart';
 import '../../pet/presentation/pet_birth.dart';
 import '../../pet/presentation/pet_cloud.dart';
@@ -597,7 +598,8 @@ class _BrainyModeCard extends ConsumerWidget {
         SwitchListTile(
           key: const ValueKey('brainy-mode-switch'),
           title: Text(tr('Modo Brainy')),
-          subtitle: Text(tr('La pantalla principal es Brainy, tu mascota: cuidarla es estudiar. Tu sesión y todo lo demás siguen a un toque.')),
+          // With 3 tabs the main screen is the path: there, this mode only brings Brainy's alerts.
+          subtitle: Text(ref.watch(journeyModeProvider) == true ? tr('Brainy te avisa cuando tiene hambre o quiere jugar. Tu pantalla principal sigue siendo Hoy.') : tr('La pantalla principal es Brainy, tu mascota: cuidarla es estudiar. Tu sesión y todo lo demás siguen a un toque.')),
           value: on,
           onChanged: (v) {
             ref.read(brainyModeProvider.notifier).set(v);

@@ -18,6 +18,19 @@ final lookRepositoryProvider = Provider.family<LookRepository, LookKind>((ref, k
   return kind == LookKind.sentences ? SentenceRepositoryImpl(remote) : LookRepositoryImpl(remote);
 });
 
+/// Only what was failed lately (the last step of «Empezar»).
+final lookMistakesRepositoryProvider = Provider.family<LookRepository, LookKind>((ref, kind) {
+  final remote = LookRemoteSource(ref.watch(apiProvider));
+  return kind == LookKind.sentences ? SentenceRepositoryImpl(remote, mistakes: true) : LookRepositoryImpl(remote, mistakes: true);
+});
+
+/// The answers of one stage test.
+final lookTestRepositoryProvider = Provider.autoDispose.family<LookRepository, (LookKind, String)>((ref, test) {
+  final (kind, id) = test;
+  final remote = LookRemoteSource(ref.watch(apiProvider));
+  return kind == LookKind.sentences ? SentenceRepositoryImpl(remote, testId: id) : LookRepositoryImpl(remote, testId: id);
+});
+
 final lookRoundProvider = FutureProvider.autoDispose.family<LookRound, LookKind>((ref, kind) => ref.watch(lookRepositoryProvider(kind)).round());
 
 /// Whether to offer the game: the server answers 404 when it is off for this account or course.
@@ -33,7 +46,7 @@ final lookAvailableProvider = FutureProvider.family<bool, LookKind>((ref, kind) 
 enum LookPhase { ready, getReady, listening, checking, result, done }
 
 class LookState {
-  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}, this.canSkip = false, this.almost});
+  const LookState({this.phase = LookPhase.ready, this.index = 0, this.turns = const [], this.message = '', this.photos = const {}, this.canSkip = false, this.almost, this.testGone});
   final LookPhase phase;
   final int index;
   final List<LookTurn> turns;
@@ -47,6 +60,9 @@ class LookState {
 
   /// A sentence with one thing missing, waiting to be said again (it is not in [turns] yet).
   final LookTurn? almost;
+
+  /// Stage test only: the server does not have it any more (it expired or it is finished), so saying it again is useless.
+  final ApiException? testGone;
 
   LookTurn? get last => almost ?? turns.lastOrNull;
 
@@ -75,6 +91,11 @@ class LookController extends Notifier<LookState> {
   late final AppAudio _audio;
 
   LookWord get word => round.words[state.index];
+
+  LookRepository get _repo {
+    final test = round.testId;
+    return test == null ? ref.read(lookRepositoryProvider(round.kind)) : ref.read(lookTestRepositoryProvider((round.kind, test)));
+  }
 
   @override
   LookState build() {
@@ -132,13 +153,18 @@ class LookController extends Notifier<LookState> {
       final from = shownAt;
       // «No la sé» after having said something: what was said counts, not the tap (a tap is far shorter than a word).
       final span = from == null ? null : findSpeech(rec.wav, fromMs: from, minMs: _skipping ? 200 : 60);
-      if (_skipping && span == null) return await _finish(const LookTiming(), () => ref.read(lookRepositoryProvider(round.kind)).skip(word));
+      if (_skipping && span == null) return await _finish(const LookTiming(), () => _repo.skip(word));
       // No voice after the picture: it is never sent as an answer (it would come back as a failure).
       if (span == null) return _again(tr('No te oí. Dilo un poco más alto.'));
       final timing = _retrying ? const LookTiming() : LookTiming.from(span, pictureAtMs: from ?? 0), voice = cutToSpeech(rec.wav, span);
-      await _finish(timing, () => ref.read(lookRepositoryProvider(round.kind)).answer(word, voice, timing));
+      await _finish(timing, () => _repo.answer(word, voice, timing));
     } catch (e) {
-      if (_alive) _again('$e');
+      if (!_alive) return;
+      if (round.isTest && e is ApiException && (e.status == 404 || e.status == 422)) {
+        state = LookState(phase: LookPhase.ready, index: state.index, turns: state.turns, testGone: e);
+        return;
+      }
+      _again('$e');
     }
   }
 
@@ -182,11 +208,11 @@ class LookController extends Notifier<LookState> {
     if (verdict.result == LookResult.silent) return _again(verdict.feedback);
     final at = state.index;
     final turn = LookTurn(w, verdict, timing, retried: _retrying);
-    state = verdict.result == LookResult.almost && !_retrying
+    state = verdict.result == LookResult.almost && !_retrying && !round.isTest
         ? state.copyWith(phase: LookPhase.result, almost: turn)
         : state.copyWith(phase: LookPhase.result, turns: [...state.turns, turn]);
-    await _audio.say(w.word);
-    if (!_alive || verdict.result != LookResult.right) return;   // wrong: you read it and go on when you want
+    if (!round.isTest) await _audio.say(w.word);   // a test does not tell you the answer
+    if (!_alive || (verdict.result != LookResult.right && !round.isTest)) return;   // wrong: you read it and go on when you want
     await Future<void>.delayed(const Duration(milliseconds: 1200));
     if (_alive && state.phase == LookPhase.result && state.index == at) next();
   }

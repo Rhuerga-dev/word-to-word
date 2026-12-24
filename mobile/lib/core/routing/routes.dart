@@ -28,6 +28,18 @@ abstract class Routes {
   /// «¿Qué está pasando?»: say what happens in a clip (path stage 3).
   static const sentences = '/sentences';
 
+  /// The third tab when the server has the path: «Yo».
+  static const me = '/me';
+
+  /// What had its own tab, opened from «Yo» (3 tabs).
+  static const myUnits = '/my/units';
+  static const myProgress = '/my/progress';
+  static const mySettings = '/my/settings';
+
+  /// «Empezar»: the steps left today. With a StepId in `extra`, only that one.
+  static const journeySession = '/journey/session';
+  static const stageTest = '/journey/test';
+
   /// La sesión recibe su SessionPlan en `extra`.
   static const session = '/session';
 }

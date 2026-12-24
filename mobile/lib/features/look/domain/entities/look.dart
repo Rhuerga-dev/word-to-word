@@ -3,7 +3,7 @@ library;
 
 /// One picture of the round. [lastReactionMs] = how long it took the last time you got it right.
 class LookWord {
-  const LookWord({required this.id, required this.word, required this.translation, required this.picture, this.photo, this.lastReactionMs, this.key = ''});
+  const LookWord({required this.id, required this.word, required this.translation, required this.picture, this.photo, this.lastReactionMs, this.key = '', this.hint});
   final int id;
 
   /// Sentences only: its name on the server. [word] is then the whole sentence and [photo] the clip.
@@ -14,19 +14,26 @@ class LookWord {
   final String picture;
   final String? photo;
   final int? lastReactionMs;
+
+  /// What to say it about, when the picture alone is not clear (shown under it).
+  final String? hint;
 }
 
 /// Name a picture, or say what is happening in a clip.
 enum LookKind { words, sentences }
 
 class LookRound {
-  const LookRound({this.kind = LookKind.words, required this.words, this.avgReactionMs, this.seen = 0, this.total = 0, this.slowMs = 3000});
+  const LookRound({this.kind = LookKind.words, required this.words, this.avgReactionMs, this.seen = 0, this.total = 0, this.slowMs = 3000, this.testId});
   final LookKind kind;
   final List<LookWord> words;
 
   /// Your mean reaction before this round (null the first time).
   final int? avgReactionMs;
   final int seen, total, slowMs;
+
+  /// The stage test this round belongs to: no help and no second tries. Null = normal practice.
+  final String? testId;
+  bool get isTest => testId != null;
 }
 
 /// almost = a sentence with one thing missing.

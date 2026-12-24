@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/offline_cache.dart';
 import '../../../core/utils/json.dart';
 import 'user_profile.dart';
 
 /// Entrar, salir y el perfil. El token se guarda cifrado (Keychain / Keystore).
 class AuthRepository {
-  AuthRepository(this._api, [FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  AuthRepository(this._api, [FlutterSecureStorage? storage, this._cache]) : _storage = storage ?? const FlutterSecureStorage();
 
   final Api _api;
   final FlutterSecureStorage _storage;
+  final OfflineCache? _cache;
 
   /// Recupera el token guardado. Devuelve si había uno.
   Future<bool> restoreToken() async {
@@ -59,7 +63,27 @@ class AuthRepository {
 
   Future<void> demo() async => _useToken(asString(asMap(await _api.post('/auth/demo'))['token']));
 
-  Future<UserProfile> me() async => UserProfile.fromJson(asMap(await _api.get('/me')));
+  Future<UserProfile> me() async {
+    final json = asMap(await _api.get('/me'));
+    unawaited(_keep(json));   // writing to disk must not hold the screen
+    return UserProfile.fromJson(json);
+  }
+
+  /// The last profile seen on this phone, to open the app without internet. Null = none.
+  Future<UserProfile?> savedProfile() async {
+    try {
+      final json = asMap(await _cache?.read('me'));
+      return json.isEmpty ? null : UserProfile.fromJson(json);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _keep(Object? json) async {
+    try {
+      await _cache?.write('me', json);
+    } catch (_) {}
+  }
 
   Future<void> logout() async {
     try {
@@ -77,6 +101,7 @@ class AuthRepository {
   Future<void> clear() async {
     _api.token = null;
     await _storage.delete(key: 'token');
+    await _keep(null);
   }
 
   /// Guarda el recordatorio en el servidor y devuelve el perfil actualizado.
@@ -103,4 +128,4 @@ class AuthRepository {
   set onUnauthorized(void Function() f) => _api.onUnauthorized = f;
 }
 
-final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiProvider)));
+final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiProvider), null, ref.watch(offlineCacheProvider)));
