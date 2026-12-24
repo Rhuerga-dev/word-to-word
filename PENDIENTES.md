@@ -7,6 +7,11 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
+## Registro de seguridad (23-dic-2026) — en la rama `security-log`, SIN publicar
+- `LogSecurityEvents` anota en `storage/logs/security.jsonl` entradas buenas y fallidas (API, registro y contraseña nueva), 429, 403, escáneres y
+  errores 5xx, para la pantalla «Seguridad» del panel. Nunca contraseñas, códigos ni correos completos.
+- Falta: OK de Reynaldo para fusionar a main. El mismo código va en las 8 apps: un arreglo aquí se copia a las demás.
+
 ## F2 · versión 1.0.16 (+18) COMPILADA (16-dic) — rama `f2-riverpod3` (063880b), aún NO en main
 - Flutter 3.50.3 + Riverpod 3.5 + go_router 18, notificaciones 23, record 7, secure_storage 11… Hecha en la PC (Flutter en ~/development/flutter); iMac solo compila.
 - Shorebird: **release android 1.0.16+18** (AAB en iCloud `W2W-1.0.16-18.aab`) y **release ios 1.0.16+18** (`W2W-iPhone.zip` en iCloud, development).
