@@ -136,4 +136,16 @@ class SentencePartsTest extends TestCase
         $this->assertSame(['almost', 's'], $go('she-works-at-night', ['scores' => ['pron' => 0], 'words' => []], 'She work at night'));
         $this->assertSame(['almost', 'am'], array_slice($s->judge('i-am-tired', fn () => null, fn () => 'I tired'), 0, 2));
     }
+
+    public function test_a_doubtful_final_s_is_settled_by_the_transcription(): void
+    {
+        $s = app(SentencePractice::class);
+        $words = fn (int $final) => self::assessed(['he' => 95, 'eats' => [97, [100, 90, $final]], 'rice' => 97]);
+        $judge = fn (int $final, callable $hear) => array_slice($s->judge('he-eats-rice', fn () => $words($final), $hear), 0, 2);
+
+        $this->assertSame(['right', null], $judge(81, fn () => $this->fail('A clear -s needs no transcription.')));
+        $this->assertSame(['almost', 's'], $judge(55, fn () => 'He eat rice.'));
+        $this->assertSame(['right', null], $judge(46, fn () => 'He eats rice.'));
+        $this->assertSame(['almost', 's'], $judge(46, fn () => throw new \RuntimeException('whisper down')));
+    }
 }

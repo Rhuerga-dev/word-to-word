@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Throwable;
+
 /**
  * Grades a sentence by its parts (path stages 2 and 4, database/data/journey_sentences.php): every sentence says what must
  * not be missing, and the learner is told the ONE thing to fix. Rules only, no AI. Stage 3 (who + is + -ing) keeps its own
@@ -24,6 +26,12 @@ class SentenceParts
 
     /** The final sound of «works» or «I'm» was really said from this score (measured for «the dog's» on 23-dic-2026). */
     private const FINAL = 50;
+
+    /**
+     * The -s of the third person, measured with two voices on 23-dic-2026: said = 81 or more (but «eats», whose t-s are
+     * hard to score), left out = 55 or less. Below this the transcription decides: it never added an -s that was not said.
+     */
+    private const FINAL_S = 65;
 
     /** Lower case words with the contractions opened: «I'm» → i am, «doesn't» → does not. @return list<string> */
     public static function words(string $text): array
@@ -98,10 +106,10 @@ class SentenceParts
         if (isset($tokens['s'])) {
             $sounds = array_column($heardWords[$tokens['s'][0]]['phonemes'] ?? [], 'accuracy');
             $last = count($sounds) > 1 ? array_pop($sounds) : null;
-            if ($last !== null && $last < self::FINAL && array_sum($sounds) / count($sounds) >= self::FINAL
+            if ($last !== null && $last < self::FINAL_S && array_sum($sounds) / count($sounds) >= self::FINAL
                 && ($heardWords[$tokens['s'][0]]['error'] ?? 'None') !== 'Omission') {
                 $missing = array_values(array_diff($missing, ['s']));
-                $noS = true;
+                $noS = ! self::heardWord($hear, $tokens['s'][0]);
             }
         }
         // Another verb, another sentence, a negation or another accepted form («her book»): only the transcription can tell.
@@ -321,6 +329,16 @@ class SentenceParts
         }
 
         return false;
+    }
+
+    /** Without a transcription there is no proof that it was said. */
+    private static function heardWord(callable $hear, string $word): bool
+    {
+        try {
+            return in_array($word, self::words($hear()), true);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** What was understood when something was left out: the sentence without it. */
