@@ -7,6 +7,18 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
+## El camino de 0 a 100 · servidor (23-dic) — en la rama `journey-server`, SIN publicar
+Contrato: `docs/contrato-camino.md`. Números en `config/journey.php`. Detrás de `W2W_MODULES`, como «Mira y dilo».
+- **Rutas**: `GET /api/journey`, `POST /api/journey/test`, `…/test/{id}/finish`, `POST /api/journey/suggestion`; `test=<id>` y `mistakes=1` en
+  `/api/look` y `/api/sentences`. 5 tablas nuevas (`2026_12_23_000003`), nada se cambia en las que hay: al publicar hace falta migrar, con copia antes.
+- **Porcentaje**: palabras o frases distintas dichas bien alguna vez (40 palabras, o el 80 % de las frases de la etapa). Nunca baja. Al llegar se abre la prueba.
+- **Prueba**: 10, solo la primera respuesta, 60 min; ≥ 8 bien, media < 2 s y 4 turnos con Brainy durante la etapa.
+- **Contenido**: etapas 2 y 4, 20 frases cada una (`database/data/journey_sentences.php`), con emoji o foto y pista en español. Etapas 5–10: «Próximamente».
+  Cada frase dice qué no puede faltar (`SentenceParts`): am/is/are, a/an/the, -s, don't/doesn't, in/at/to/on.
+- **Hoy**: 4 pasos sacados de lo practicado. Brainy cansado o sin IA no bloquea el día, pero la prueba sigue pidiendo la charla. Solo se guarda cuántos turnos.
+- **Sugerencias**: reglas, sin IA; rechazada = 7 días sin ella. «Reiniciar» también borra el camino. Tope diario nuevo para las respuestas con voz (400 por alumno).
+- **Falta**: que Reynaldo revise las frases; medir con voces la «-s» final y «I'm» (los umbrales son los de «the dog's»); probarlo con la app y en un teléfono.
+
 ## «Mira y dilo» · pantalla y tiempos (23-dic) — servidor PUBLICADO; app 1.0.17+19 COMPILADA, sin instalar (rama `look-and-say`, incluye F2)
 Pedido de Reynaldo: «que mida el tiempo en reaccionar y pronunciar además de evaluar».
 - **App** (`mobile/lib/features/look/`, tres capas; Practicar → «Mira y dilo», solo si el servidor lo ofrece): 10 dibujos; abre el

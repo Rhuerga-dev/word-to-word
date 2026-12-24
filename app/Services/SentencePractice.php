@@ -3,26 +3,45 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Path stage 3, «¿Qué está pasando?» (docs/plan-camino.md): a short clip, and the learner says what is happening.
- * Graded with rules, no AI: who + is + verb-ing. When only one of the three is missing the answer is «almost», and the
+ * The sentences of the path (docs/plan-camino.md): a picture or a short clip, and the learner says the sentence.
+ * Stages 2 and 4 are graded by their parts (SentenceParts). Stage 3, «¿Qué está pasando?», with the rules of this class.
+ * All of them without AI. Stage 3: who + is + verb-ing. When only one of the three is missing the answer is «almost», and the
  * learner sees which one. The object («a book») is not required: «He is reading» is good English.
  */
 class SentencePractice
 {
-    /** @var array<string, array{text: string, es: string, subject: list<string>, verb: array<string, string>}> */
+    /** The stage with clips, and the only one old app builds can show. */
+    public const CLIPS = 3;
+
+    /** @var array<int, array<string, array>> stage => key => sentence */
+    private array $stages;
+
+    /** @var array<string, array> every sentence by its key */
     private array $list;
 
-    public function __construct(?array $list = null)
+    public function __construct()
     {
-        $this->list = $list ?? require database_path('data/look_sentences.php');
+        $this->stages = [self::CLIPS => require database_path('data/look_sentences.php')] + require database_path('data/journey_sentences.php');
+        ksort($this->stages);
+        $this->list = array_merge(...array_values($this->stages));
     }
 
-    public function all(): array
+    /** The sentences of a stage ([] when it has none). */
+    public function all(int $stage = self::CLIPS): array
     {
-        return $this->list;
+        return $this->stages[$stage] ?? [];
+    }
+
+    /** The codes that must not be missing in a sentence: what a suggestion like «repite las frases con is» looks for. @return list<string> */
+    public function pieces(string $key): array
+    {
+        $s = $this->list[$key];
+
+        return isset($s['parts']) ? array_keys($s['parts']) : ['subject', 'is', 'ing'];
     }
 
     public function get(string $key): ?array
@@ -30,28 +49,69 @@ class SentencePractice
         return $this->list[$key] ?? null;
     }
 
-    /** Failed or slow ones first, then new ones (list order = easiest first), then the ones not seen for longest. */
-    public function round(User $user): array
+    /**
+     * A round for the learner's stage: failed or slow ones first, then new ones (list order = easiest first), then the ones
+     * not seen for longest, and at the end a few of the stages already passed.
+     * At stage 1 (words) there are no sentences yet: it serves the clips, as before the path. Old app builds only know
+     * clips and cannot take the stage test, so they always get this.
+     *
+     * @param  ?string  $piece  put first the sentences with this piece (an accepted suggestion)
+     */
+    public function round(User $user, int $stage = 1, ?string $piece = null): array
+    {
+        $size = max(1, (int) config('modules.sentences.round', 10));
+        $last = PracticeLog::sentences()->last($user);
+        $main = array_keys($this->all($stage));
+        $passed = $stage === 1 ? [] : array_merge(...array_map(fn ($n) => array_keys($this->all($n)), range(1, $stage - 1)));
+        if ($main === []) {
+            [$main, $passed] = [$passed ?: array_keys($this->all()), []];   // stage 1, or a stage without content yet: review
+        }
+        if ($piece !== null) {
+            $with = array_filter([...$main, ...$passed], fn ($k) => in_array($piece, $this->pieces($k), true));
+            $keys = $this->order($with, $last)->concat($this->order($main, $last));
+        } else {
+            $review = $this->order($passed, $last)->take(min(count($passed), (int) config('journey.review_items', 2)));
+            $keys = $this->order($main, $last)->take($size - $review->count())->concat($review);
+        }
+
+        return [
+            'sentences' => $keys->unique()->take($size)->map(fn ($k) => $this->item($k, $last->get($k)))->values()->all(),
+            'avg_reaction_ms' => PracticeLog::sentences()->average($user),
+            'slow_ms' => (int) config('modules.sentences.slow_ms', 4000),
+        ];
+    }
+
+    /** Only these sentences, in this order, with the shape of a round (mistakes, stage test). */
+    public function only(User $user, array $keys): array
+    {
+        $last = PracticeLog::sentences()->last($user);
+
+        return array_map(fn ($k) => $this->item($k, $last->get($k)), array_values(array_filter($keys, fn ($k) => isset($this->list[$k]))));
+    }
+
+    private function item(string $key, ?object $last): array
+    {
+        $s = $this->list[$key];
+
+        return [
+            'key' => $key, 'text' => $s['text'], 'translation' => $s['es'], 'clip' => $this->clip($key),
+            'last_reaction_ms' => $last && $last->result === 'right' && $last->reaction_ms !== null ? (int) $last->reaction_ms : null,
+            // Stages 2 and 4 have no clip: an emoji, maybe a photo, and a cue in Spanish.
+            'picture' => $s['picture'] ?? null,
+            'photo' => isset($s['photo']) ? app(LookWords::class)->photo($s['photo']) : null,
+            'hint' => $s['hint'] ?? null,
+        ];
+    }
+
+    private function order(array $keys, Collection $last): Collection
     {
         $slow = (int) config('modules.sentences.slow_ms', 4000);
-        $last = DB::table('sentence_attempts')->where('user_id', $user->id)
-            ->whereIn('id', DB::table('sentence_attempts')->where('user_id', $user->id)->groupBy('sentence')->selectRaw('max(id)'))
-            ->get()->keyBy('sentence');
-        $keys = collect(array_keys($this->list));
+        $keys = collect($keys)->values();
         $weak = $keys->filter(fn ($k) => ($a = $last->get($k)) && ($a->result !== 'right' || (int) $a->reaction_ms > $slow));
         $new = $keys->reject(fn ($k) => $last->has($k));
         $old = $keys->filter(fn ($k) => $last->has($k))->sortBy(fn ($k) => $last[$k]->id);
-        $ms = DB::table('sentence_attempts')->where('user_id', $user->id)->where('result', 'right')->whereNotNull('reaction_ms')
-            ->orderByDesc('id')->limit(30)->pluck('reaction_ms');
 
-        return [
-            'sentences' => $weak->concat($new)->concat($old)->unique()->take(max(1, (int) config('modules.sentences.round', 10)))->map(fn ($k) => [
-                'key' => $k, 'text' => $this->list[$k]['text'], 'translation' => $this->list[$k]['es'], 'clip' => $this->clip($k),
-                'last_reaction_ms' => ($a = $last->get($k)) && $a->result === 'right' && $a->reaction_ms !== null ? (int) $a->reaction_ms : null,
-            ])->values()->all(),
-            'avg_reaction_ms' => $ms->isEmpty() ? null : (int) round($ms->avg()),
-            'slow_ms' => $slow,
-        ];
+        return $weak->concat($new)->concat($old)->unique()->values();
     }
 
     public function clip(string $key): ?string
@@ -73,6 +133,9 @@ class SentencePractice
      */
     public function judge(string $key, callable $compare, callable $hear): array
     {
+        if (isset($this->list[$key]['parts'])) {
+            return SentenceParts::judge($this->list[$key], $compare, $hear);
+        }
         $text = $this->list[$key]['text'];
         $a = $compare($text);
         if ($a === null) {
@@ -130,10 +193,13 @@ class SentencePractice
         return false;
     }
 
-    /** From the text alone. @return array{0: string, 1: ?string} [right|almost|wrong, is|ing|subject|null] */
+    /** From the text alone. @return array{0: string, 1: ?string} [right|almost|wrong, is|ing|subject|null, or a code of SentenceParts] */
     public function grade(string $key, string $heard): array
     {
         $s = $this->list[$key];
+        if (isset($s['parts'])) {
+            return SentenceParts::grade($s, $heard);
+        }
         $w = self::words($heard);
         $verbAt = self::first($w, array_values($s['verb']));
         $baseAt = $verbAt === null ? self::first($w, array_merge(array_keys($s['verb']), array_map(fn ($v) => $v.'s', array_keys($s['verb'])))) : null;
@@ -184,6 +250,7 @@ class SentencePractice
         return match (true) {
             $result === 'right' => '¡Muy bien!',
             $result === 'skipped' => $this->list[$key]['es'],
+            isset($this->list[$key]['parts']) => SentenceParts::feedback($this->list[$key], $missing),
             $missing === 'is' => 'Casi. Te faltó «is».',
             $missing === 'ing' => 'Casi. El verbo termina en «-ing».',
             $missing === 'subject' => 'Casi. Di también quién: '.implode(' ', array_slice(explode(' ', rtrim($text, '.')), 0, 2)).'…',

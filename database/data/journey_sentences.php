@@ -1,0 +1,101 @@
+<?php
+
+// Path stages 2 («Decir qué es y cómo está») and 4 («Tu día a día»), easiest first. Stage 3 lives in look_sentences.php.
+//
+// picture = emoji · photo = a word of public/look when a real photo shows it better · hint = Spanish cue when the picture is
+// not enough (who? where?); it never gives the English away.
+// parts = what must not be missing, in the order it is said; the first form of each one is the one in `text` (contractions
+// opened: don't → do not). Codes (up to 8 letters, saved in sentence_attempts.missing): see SentenceParts.
+// `s` = third person verbs, base => -s form. No verb with -s is followed by an s sound: it could not be heard.
+
+$she = ['she', 'the woman', 'the girl', 'the lady', 'a woman', 'a girl'];
+$he = ['he', 'the man', 'the boy', 'the guy', 'a man', 'a boy'];
+$it = ['it', 'this', 'that'];
+$this_ = ['this', 'it', 'that'];
+
+return [
+    2 => [
+        'this-is-my-car' => ['text' => 'This is my car.', 'es' => 'Este es mi coche.', 'picture' => '🚗', 'photo' => 'car', 'hint' => 'Es tuyo. Preséntalo.',
+            'parts' => ['this' => $this_, 'is' => ['is'], 'my' => ['my'], 'key' => ['car']]],
+        'this-is-my-house' => ['text' => 'This is my house.', 'es' => 'Esta es mi casa.', 'picture' => '🏠', 'photo' => 'house', 'hint' => 'Es tuya. Preséntala.',
+            'parts' => ['this' => $this_, 'is' => ['is'], 'my' => ['my'], 'key' => ['house', 'home']]],
+        'it-is-a-dog' => ['text' => 'It is a dog.', 'es' => 'Es un perro.', 'picture' => '🐕', 'photo' => 'dog', 'hint' => '¿Qué es?',
+            'parts' => ['subject' => $it, 'is' => ['is'], 'article' => ['a', 'the'], 'key' => ['dog', 'puppy']]],
+        'i-am-tired' => ['text' => 'I am tired.', 'es' => 'Estoy cansado.', 'picture' => '🥱', 'hint' => 'Habla de ti: fue un día largo.',
+            'parts' => ['subject' => ['i'], 'am' => ['am'], 'key' => ['tired', 'sleepy', 'exhausted']]],
+        'she-is-happy' => ['text' => 'She is happy.', 'es' => 'Ella está feliz.', 'picture' => '👩😊', 'hint' => 'Habla de ella: ¿cómo está?',
+            'parts' => ['subject' => $she, 'is' => ['is'], 'key' => ['happy', 'glad']]],
+        'he-is-sad' => ['text' => 'He is sad.', 'es' => 'Él está triste.', 'picture' => '👨😢', 'hint' => 'Habla de él: ¿cómo está?',
+            'parts' => ['subject' => $he, 'is' => ['is'], 'key' => ['sad', 'unhappy']]],
+        'it-is-a-flower' => ['text' => 'It is a flower.', 'es' => 'Es una flor.', 'picture' => '🌸', 'photo' => 'flower', 'hint' => '¿Qué es?',
+            'parts' => ['subject' => $it, 'is' => ['is'], 'article' => ['a', 'the'], 'key' => ['flower']]],
+        'it-is-an-egg' => ['text' => 'It is an egg.', 'es' => 'Es un huevo.', 'picture' => '🥚', 'photo' => 'egg', 'hint' => '¿Qué es?',
+            'parts' => ['subject' => $it, 'is' => ['is'], 'article' => ['an', 'the'], 'key' => ['egg']]],
+        'i-am-hungry' => ['text' => 'I am hungry.', 'es' => 'Tengo hambre.', 'picture' => '😋🍽️', 'hint' => 'Habla de ti: quieres comer ya.',
+            'parts' => ['subject' => ['i'], 'am' => ['am'], 'key' => ['hungry', 'starving']]],
+        'i-am-cold' => ['text' => 'I am cold.', 'es' => 'Tengo frío.', 'picture' => '🥶', 'hint' => 'Habla de ti: olvidaste el abrigo.',
+            'parts' => ['subject' => ['i'], 'am' => ['am'], 'key' => ['cold', 'freezing']]],
+        'it-is-hot' => ['text' => 'It is hot.', 'es' => 'Hace calor.', 'picture' => '☀️🌡️', 'hint' => 'Habla del tiempo de hoy.',
+            'parts' => ['subject' => ['it'], 'is' => ['is'], 'key' => ['hot', 'warm']]],
+        'it-is-cold' => ['text' => 'It is cold.', 'es' => 'Hace frío.', 'picture' => '❄️🌡️', 'hint' => 'Habla del tiempo de hoy.',
+            'parts' => ['subject' => ['it'], 'is' => ['is'], 'key' => ['cold', 'freezing']]],
+        'this-is-my-phone' => ['text' => 'This is my phone.', 'es' => 'Este es mi teléfono.', 'picture' => '📱', 'photo' => 'phone', 'hint' => 'Es tuyo. Enséñalo.',
+            'parts' => ['this' => $this_, 'is' => ['is'], 'my' => ['my'], 'key' => ['phone', 'cellphone', 'cell phone', 'telephone']]],
+        'this-is-my-mother' => ['text' => 'This is my mother.', 'es' => 'Esta es mi mamá.', 'picture' => '👩‍👦', 'hint' => 'Preséntala: tú eres el niño del dibujo.',
+            'parts' => ['this' => ['this', 'she', 'it', 'that'], 'is' => ['is'], 'my' => ['my'], 'key' => ['mother', 'mom', 'mommy', 'mama']]],
+        'i-am-sick' => ['text' => 'I am sick.', 'es' => 'Estoy enfermo.', 'picture' => '🤒', 'hint' => 'Habla de ti: hoy te quedas en la cama.',
+            'parts' => ['subject' => ['i'], 'am' => ['am'], 'key' => ['sick', 'ill']]],
+        'she-is-a-doctor' => ['text' => 'She is a doctor.', 'es' => 'Ella es doctora.', 'picture' => '👩‍⚕️', 'hint' => 'Habla de ella: ¿en qué trabaja?',
+            'parts' => ['subject' => $she, 'is' => ['is'], 'article' => ['a', 'the'], 'key' => ['doctor', 'nurse']]],
+        'he-is-a-teacher' => ['text' => 'He is a teacher.', 'es' => 'Él es maestro.', 'picture' => '👨‍🏫', 'hint' => 'Habla de él: ¿en qué trabaja?',
+            'parts' => ['subject' => $he, 'is' => ['is'], 'article' => ['a', 'the'], 'key' => ['teacher', 'professor']]],
+        'the-car-is-red' => ['text' => 'The car is red.', 'es' => 'El coche es rojo.', 'picture' => '🚗🔴', 'hint' => '¿De qué color es?',
+            'parts' => ['subject' => ['the car', 'my car', 'this car', 'that car', 'it'], 'is' => ['is'], 'key' => ['red']]],
+        'we-are-friends' => ['text' => 'We are friends.', 'es' => 'Somos amigos.', 'picture' => '🧑‍🤝‍🧑', 'hint' => 'Habla de ti y de la persona que va contigo.',
+            'parts' => ['subject' => ['we'], 'are' => ['are'], 'key' => ['friends', 'buddies']]],
+        'they-are-happy' => ['text' => 'They are happy.', 'es' => 'Ellos están felices.', 'picture' => '👧👦😊', 'hint' => 'Habla de los dos: ¿cómo están?',
+            'parts' => ['subject' => ['they', 'the kids', 'the children'], 'are' => ['are'], 'key' => ['happy', 'glad']]],
+    ],
+    4 => [
+        'i-drink-coffee' => ['text' => 'I drink coffee.', 'es' => 'Yo tomo café.', 'picture' => '☕', 'photo' => 'coffee', 'hint' => 'Habla de ti: lo haces todos los días.',
+            'parts' => ['subject' => ['i'], 'verb' => ['drink', 'have'], 'key' => ['coffee']]],
+        'i-eat-bread' => ['text' => 'I eat bread.', 'es' => 'Yo como pan.', 'picture' => '🍞', 'photo' => 'bread', 'hint' => 'Habla de ti: lo haces en el desayuno.',
+            'parts' => ['subject' => ['i'], 'verb' => ['eat', 'have'], 'key' => ['bread', 'toast']]],
+        'i-work-in-miami' => ['text' => 'I work in Miami.', 'es' => 'Yo trabajo en Miami.', 'picture' => '💼🌴', 'hint' => 'Habla de ti: di en qué ciudad está tu trabajo (Miami).',
+            'parts' => ['subject' => ['i'], 'verb' => ['work'], 'in' => ['in'], 'key' => ['miami']]],
+        'i-have-a-dog' => ['text' => 'I have a dog.', 'es' => 'Yo tengo un perro.', 'picture' => '🙋🐕', 'hint' => 'Habla de ti: es tu mascota.',
+            'parts' => ['subject' => ['i'], 'verb' => ['have', 'own'], 'article' => ['a', 'one'], 'key' => ['dog', 'puppy']]],
+        'she-drinks-water' => ['text' => 'She drinks water.', 'es' => 'Ella toma agua.', 'picture' => '👩💧', 'hint' => 'Habla de ella: lo hace todos los días.',
+            'parts' => ['subject' => $she, 's' => ['drink' => 'drinks'], 'key' => ['water']]],
+        'he-eats-rice' => ['text' => 'He eats rice.', 'es' => 'Él come arroz.', 'picture' => '👨🍚', 'hint' => 'Habla de él: lo hace todos los días.',
+            'parts' => ['subject' => $he, 's' => ['eat' => 'eats', 'have' => 'has'], 'key' => ['rice']]],
+        'she-works-at-night' => ['text' => 'She works at night.', 'es' => 'Ella trabaja de noche.', 'picture' => '👩💼🌙', 'hint' => 'Habla de ella: ¿cuándo va a su trabajo?',
+            'parts' => ['subject' => $she, 's' => ['work' => 'works'], 'at' => ['at'], 'key' => ['night']]],
+        'they-play-soccer' => ['text' => 'They play soccer.', 'es' => 'Ellos juegan fútbol.', 'picture' => '👧👦⚽', 'hint' => 'Habla de los dos: es lo que hacen los sábados.',
+            'parts' => ['subject' => ['they', 'the kids', 'the children'], 'verb' => ['play'], 'key' => ['soccer', 'football']]],
+        'we-watch-tv' => ['text' => 'We watch TV.', 'es' => 'Nosotros vemos la tele.', 'picture' => '👫📺', 'hint' => 'Habla de ustedes dos: lo hacen por la noche.',
+            'parts' => ['subject' => ['we'], 'verb' => ['watch'], 'key' => ['tv', 't v', 'television']]],
+        'he-drives-a-bus' => ['text' => 'He drives a bus.', 'es' => 'Él maneja un autobús.', 'picture' => '👨🚌', 'hint' => 'Habla de él: es su trabajo.',
+            'parts' => ['subject' => $he, 's' => ['drive' => 'drives'], 'article' => ['a', 'the'], 'key' => ['bus']]],
+        'she-reads-a-book' => ['text' => 'She reads a book.', 'es' => 'Ella lee un libro.', 'picture' => '👩📖', 'hint' => 'Habla de ella: lo hace cada noche.',
+            'parts' => ['subject' => $she, 's' => ['read' => 'reads'], 'article' => ['a', 'the', 'her'], 'key' => ['book']]],
+        'i-live-in-a-house' => ['text' => 'I live in a house.', 'es' => 'Yo vivo en una casa.', 'picture' => '🙋🏠', 'hint' => 'Habla de ti: no es un apartamento.',
+            'parts' => ['subject' => ['i'], 'verb' => ['live'], 'in' => ['in'], 'article' => ['a', 'the', 'this', 'my'], 'key' => ['house']]],
+        'he-lives-in-new-york' => ['text' => 'He lives in New York.', 'es' => 'Él vive en Nueva York.', 'picture' => '👨🗽', 'hint' => 'Habla de él: ¿en qué ciudad tiene su casa?',
+            'parts' => ['subject' => $he, 's' => ['live' => 'lives'], 'in' => ['in'], 'key' => ['new york']]],
+        'she-cooks-at-home' => ['text' => 'She cooks at home.', 'es' => 'Ella cocina en casa.', 'picture' => '👩🍳🏠', 'hint' => 'Habla de ella: no come en restaurantes.',
+            'parts' => ['subject' => $she, 's' => ['cook' => 'cooks'], 'at' => ['at'], 'key' => ['home']]],
+        'he-walks-to-work' => ['text' => 'He walks to work.', 'es' => 'Él va caminando al trabajo.', 'picture' => '🚶‍♂️💼', 'hint' => 'Habla de él: ¿cómo va al trabajo? No tiene coche.',
+            'parts' => ['subject' => $he, 's' => ['walk' => 'walks'], 'to' => ['to'], 'key' => ['work']]],
+        'i-get-up-early' => ['text' => 'I get up early.', 'es' => 'Yo me levanto temprano.', 'picture' => '⏰🌅', 'hint' => 'Habla de ti: tu día empieza a las cinco.',
+            'parts' => ['subject' => ['i'], 'verb' => ['get up', 'wake up'], 'key' => ['early']]],
+        'i-dont-eat-meat' => ['text' => "I don't eat meat.", 'es' => 'Yo no como carne.', 'picture' => '🚫🥩', 'hint' => 'Habla de ti: eres vegetariano.',
+            'parts' => ['subject' => ['i'], 'dont' => ['do not'], 'verb' => ['eat'], 'key' => ['meat', 'steak', 'beef']]],
+        'she-doesnt-drink-coffee' => ['text' => "She doesn't drink coffee.", 'es' => 'Ella no toma café.', 'picture' => '👩🚫☕', 'hint' => 'Habla de ella: prefiere el té.',
+            'parts' => ['subject' => $she, 'doesnt' => ['does not'], 'verb' => ['drink', 'have'], 'key' => ['coffee']]],
+        'i-dont-work-on-sundays' => ['text' => "I don't work on Sundays.", 'es' => 'Yo no trabajo los domingos.', 'picture' => '🚫💼📅', 'hint' => 'Habla de ti: el día antes del lunes descansas.',
+            'parts' => ['subject' => ['i'], 'dont' => ['do not'], 'verb' => ['work'], 'on' => ['on'], 'key' => ['sundays', 'sunday']]],
+        'he-doesnt-have-a-car' => ['text' => "He doesn't have a car.", 'es' => 'Él no tiene coche.', 'picture' => '👨🚫🚗', 'hint' => 'Habla de él: por eso va en autobús.',
+            'parts' => ['subject' => $he, 'doesnt' => ['does not'], 'verb' => ['have', 'own'], 'article' => ['a', 'any'], 'key' => ['car']]],
+    ],
+];

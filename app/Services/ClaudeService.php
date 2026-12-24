@@ -458,7 +458,7 @@ TXT;
      * @param  string[]  $memory  short facts the student told Brainy before (already sanitized)
      * @return array{reply: string, feedback: ?string, used: array<int, string>, mistakes: array<int, array>}
      */
-    public function brainyTalk(array $history, array $targetWords, array $memory, string $name, string $mood, ?string $level = null, array $taught = []): array
+    public function brainyTalk(array $history, array $targetWords, array $memory, string $name, string $mood, ?string $level = null, array $taught = [], ?string $topic = null): array
     {
         $words = implode(', ', array_slice($targetWords, 0, 10)) ?: '(none)';
         $types = implode(', ', array_keys(\App\Support\CoursePack::get('speaking.mistake_categories')));
@@ -494,6 +494,10 @@ TXT;
         if ($memory !== []) {
             $system .= "\nThings the student told you before (mention one naturally if it fits, e.g. \"Last time you told me...\"):\n- "
                 .implode("\n- ", $memory);
+        }
+
+        if ($topic !== null) {
+            $system .= "\nTopic of today's short chat: {$topic}. Take the chat there with very easy questions, one at a time.";
         }
 
         if ($taught !== []) {

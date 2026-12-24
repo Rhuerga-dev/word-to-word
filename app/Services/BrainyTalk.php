@@ -50,6 +50,18 @@ class BrainyTalk
         return max(0, (int) config('pet.talk.daily_turns') - $this->used($user));
     }
 
+    /** Can the student talk now? No when a daily cap is reached or the AI is off. */
+    public function available(User $user): bool
+    {
+        return $this->claude->enabled() && $this->turnsLeft($user);
+    }
+
+    private function turnsLeft(User $user): bool
+    {
+        return $this->left($user) > 0
+            && (int) DB::table('pets')->where('talk_day', self::day())->sum('talk_turns') < (int) config('pet.talk.global_daily_turns');
+    }
+
     /** What the app needs before the first turn: Brainy's opening line and how many turns are left today. */
     public function info(User $user, string $name, string $mood): array
     {
@@ -86,8 +98,7 @@ class BrainyTalk
     public function turn(User $user, array $messages, ?SpeakingSession $session): array
     {
         $day = self::day();
-        if ($this->used($user) >= (int) config('pet.talk.daily_turns')
-            || (int) DB::table('pets')->where('talk_day', $day)->sum('talk_turns') >= (int) config('pet.talk.global_daily_turns')) {
+        if (! $this->turnsLeft($user)) {
             throw new HttpException(429, self::TIRED);
         }
 
@@ -98,13 +109,18 @@ class BrainyTalk
         // Words the student taught Brainy (6b) go first: Brainy is proud to use them.
         $targets = array_values(array_unique(array_merge($taught, $this->targets($user))));
 
+        // The path: until today's short chat is done, Brainy steers it to the topic of the learner's stage.
+        $journey = app(JourneyService::class);
+        $topic = $journey->talkTopic($user);
+
         $out = $this->claude->explainIn(app(SpanishService::class)->coachLang($user))
-            ->brainyTalk($messages, $targets, $memory, $state['name'], $state['care']['mood'] ?? 'ok', $user->cefr_level, $taught);
+            ->brainyTalk($messages, $targets, $memory, $state['name'], $state['care']['mood'] ?? 'ok', $user->cefr_level, $taught, $topic);
 
         $this->count($user, $day);
 
         // Talking is care: only real turns (3+ words) and only the target words of today.
         $said = (string) end($messages)['content'];
+        $journey->countTurn($user, $said);
         $gained = 0;
         if (self::words($said) >= (int) config('pet.talk.min_words')) {
             $gained += $this->xp->add($user, 'brainy_talk');

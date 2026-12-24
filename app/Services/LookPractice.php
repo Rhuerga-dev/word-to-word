@@ -32,8 +32,17 @@ class LookPractice
 
     public function __construct(private LookWords $look) {}
 
+    /**
+     * Path stage 1: the easiest words, first the ones a beginner points at every day. Only the order of the new ones; all
+     * of them are in the curated list.
+     */
+    public const EASY = ['water', 'coffee', 'house', 'car', 'dog', 'cat', 'bread', 'phone', 'door', 'book', 'bed', 'egg', 'fish', 'chair', 'tree',
+        'bird', 'flower', 'train', 'plane', 'horse', 'milk', 'man', 'woman', 'baby', 'boy', 'girl', 'school', 'bus', 'sun', 'moon',
+        'hand', 'eye', 'nose', 'mouth', 'ear', 'foot', 'one', 'two', 'three', 'four', 'five', 'shoe', 'shirt', 'hat', 'key', 'window',
+        'rain', 'cake', 'rice', 'chicken', 'cheese', 'orange', 'ball', 'bike', 'star', 'red', 'blue', 'green', 'happy', 'sleep'];
+
     /** The words that can be played: curated, with a picture, course 1. */
-    private function words(): Collection
+    public function words(): Collection
     {
         return Word::where('course_id', LookWords::COURSE_ID)->whereNotNull('emoji')->whereNotNull('translation')
             ->orderBy('rank')->orderBy('id')->get(['id', 'course_id', 'word', 'translation', 'emoji', 'rank'])
@@ -51,22 +60,18 @@ class LookPractice
         $size = max(1, (int) config('modules.look.round', 10));
         $slow = (int) config('modules.look.slow_ms', 3000);
         $words = $this->words();
-        $last = DB::table('look_attempts')->where('user_id', $user->id)
-            ->whereIn('id', DB::table('look_attempts')->where('user_id', $user->id)->groupBy('word_id')->selectRaw('max(id)'))
-            ->get()->keyBy('word_id');
+        $last = PracticeLog::words()->last($user);
+        $easy = array_flip(self::EASY);
 
         $weak = $words->filter(fn ($w) => ($a = $last->get($w->id)) && ($a->result !== 'right' || (int) $a->reaction_ms > $slow))
             ->sortBy(fn ($w) => $last[$w->id]->id)->take(intdiv($size, 2));
-        // New ones with a real photo first (stable: the most used order stays inside each group).
-        $new = $words->reject(fn ($w) => $last->has($w->id))->sortBy(fn ($w) => $this->look->photo($w->word) === null ? 1 : 0);
+        // New ones: the easiest first, then with a real photo (stable: the most used order stays inside each group).
+        $new = $words->reject(fn ($w) => $last->has($w->id))->sortBy(fn ($w) => $easy[mb_strtolower($w->word)] ?? ($this->look->photo($w->word) === null ? 1001 : 1000));
         $old = $words->filter(fn ($w) => $last->has($w->id))->sortBy(fn ($w) => $last[$w->id]->id);
         $round = $weak->concat($new)->concat($old)->unique('id')->unique('emoji')->take($size)->shuffle();
 
         return [
-            'words' => $round->map(fn ($w) => [
-                'id' => $w->id, 'word' => $w->word, 'translation' => $w->translation, 'picture' => $w->emoji, 'photo' => $this->look->photo($w->word),
-                'last_reaction_ms' => ($a = $last->get($w->id)) && $a->result === 'right' && $a->reaction_ms !== null ? (int) $a->reaction_ms : null,
-            ])->values()->all(),
+            'words' => $round->map(fn ($w) => $this->item($w, $last->get($w->id)))->values()->all(),
             'avg_reaction_ms' => $this->average($user),
             'seen' => $words->filter(fn ($w) => $last->has($w->id))->count(),
             'total' => $words->count(),
@@ -74,13 +79,27 @@ class LookPractice
         ];
     }
 
+    /** Only these words, in this order, with the shape of a round (mistakes, stage test). */
+    public function only(User $user, array $ids): array
+    {
+        $words = $this->words()->keyBy('id');
+        $last = PracticeLog::words()->last($user);
+
+        return array_values(array_map(fn ($id) => $this->item($words[$id], $last->get($id)), array_filter($ids, fn ($id) => $words->has($id))));
+    }
+
+    private function item(Word $w, ?object $last): array
+    {
+        return [
+            'id' => $w->id, 'word' => $w->word, 'translation' => $w->translation, 'picture' => $w->emoji, 'photo' => $this->look->photo($w->word),
+            'last_reaction_ms' => $last && $last->result === 'right' && $last->reaction_ms !== null ? (int) $last->reaction_ms : null,
+        ];
+    }
+
     /** Mean reaction of the last 30 right answers with a time, or null. */
     public function average(User $user): ?int
     {
-        $ms = DB::table('look_attempts')->where('user_id', $user->id)->where('result', 'right')->whereNotNull('reaction_ms')
-            ->orderByDesc('id')->limit(30)->pluck('reaction_ms');
-
-        return $ms->isEmpty() ? null : (int) round($ms->avg());
+        return PracticeLog::words()->average($user);
     }
 
     public function allows(Word $word): bool

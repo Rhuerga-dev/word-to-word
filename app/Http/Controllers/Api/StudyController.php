@@ -224,6 +224,10 @@ class StudyController extends Controller
             DB::table('speaking_mistakes')->where('user_id', $user->id)->delete();
             DB::table('speaking_sessions')->where('user_id', $user->id)->delete();
             DB::table('pets')->where('user_id', $user->id)->delete();      // Brainy vuelve a nacer
+            // The path starts again at stage 1 (the answers of the tests go with their test).
+            foreach (['journeys', 'journey_tests', 'journey_talk_days', 'journey_suggestions', 'look_attempts', 'sentence_attempts'] as $table) {
+                DB::table($table)->where('user_id', $user->id)->delete();
+            }
             $user->forceFill(['xp_total' => 0, 'day_offset' => 0, 'streak' => 0, 'last_study_day' => null, 'cefr_level' => null])->save();
         });
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\DemoController;
 use App\Http\Controllers\Api\EarController;
 use App\Http\Controllers\Api\ExperimentController;
 use App\Http\Controllers\Api\I18nController;
+use App\Http\Controllers\Api\JourneyController;
 use App\Http\Controllers\Api\LevelController;
 use App\Http\Controllers\Api\LookController;
 use App\Http\Controllers\Api\ModuleController;
@@ -89,7 +90,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/words/{word}/speak-review', [SpeakReviewController::class, 'store'])->middleware('throttle:30,1');
     // «Mira y dilo»: a round of pictures and each spoken answer, with its reaction time. 404 when modules are off.
     Route::get('/look', [LookController::class, 'index'])->middleware('throttle:30,1,look');
-    // Path stage 3, «¿Qué está pasando?»: a clip and a spoken sentence.
+    // The 0-100 path (docs/contrato-camino.md): stage, today's steps, one suggestion and the test of the stage.
+    Route::get('/journey', [JourneyController::class, 'show'])->middleware('throttle:60,1,journey');
+    Route::post('/journey/test', [JourneyController::class, 'startTest'])->middleware('throttle:10,1,journey-test');
+    Route::post('/journey/test/{id}/finish', [JourneyController::class, 'finishTest'])->whereUuid('id')->middleware('throttle:20,1,journey-finish');
+    Route::post('/journey/suggestion', [JourneyController::class, 'suggestion'])->middleware('throttle:20,1,journey-suggestion');
+    // Sentences of the learner's stage: a clip or a picture and a spoken sentence.
     Route::get('/sentences', [LookController::class, 'sentences'])->middleware('throttle:30,1,sentences');
     Route::post('/sentences/{key}', [LookController::class, 'sentence'])->where('key', '[a-z-]{1,60}')->middleware('throttle:60,1,sentence-answer');
     Route::post('/look/{word}', [LookController::class, 'answer'])->middleware('throttle:60,1,look-answer');
