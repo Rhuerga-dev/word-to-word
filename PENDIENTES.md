@@ -7,7 +7,10 @@ _Última actualización: 2026-12-16 (servidor de F3–F7 publicado; interruptor 
 
 
 - 16-dic: librerías al día (`composer audit` 49 → 0, commit fccddbb; 474 tests ✓). Web Push (minishlink 11.0.1) sin test propio: revisar que lleguen los avisos.
-## El camino de 0 a 100 · servidor (23-dic) — en la rama `journey-server`, SIN publicar
+## El camino de 0 a 100 · servidor (23-dic) — PUBLICADO el 25-dic con su OK
+- **25-dic**: copia `~/Backups/w2w/database-20261225-0958-before-journey.sqlite`, main en 07aad15, 5 tablas creadas. Interruptor en «testers»:
+  1 cuenta de 14 lo ve; las demás reciben 404. App: **parche 5 de Shorebird (ios 1.0.17+19)**, solo Dart. Shorebird avisó de que solo
+  comparte el 82,9 % del código con la versión instalada: mirar si la app va más lenta. **Falta que lo pruebe en su iPhone**; Android sin compilar.
 Contrato: `docs/contrato-camino.md`. Números en `config/journey.php`. Detrás de `W2W_MODULES`, como «Mira y dilo».
 - **Rutas**: `GET /api/journey`, `POST /api/journey/test`, `…/test/{id}/finish`, `POST /api/journey/suggestion`; `test=<id>` y `mistakes=1` en
   `/api/look` y `/api/sentences`. 5 tablas nuevas (`2026_12_23_000003`), nada se cambia en las que hay: al publicar hace falta migrar, con copia antes.
@@ -17,18 +20,16 @@ Contrato: `docs/contrato-camino.md`. Números en `config/journey.php`. Detrás d
   Cada frase dice qué no puede faltar (`SentenceParts`): am/is/are, a/an/the, -s, don't/doesn't, in/at/to/on.
 - **Hoy**: 4 pasos sacados de lo practicado. Brainy cansado o sin IA no bloquea el día, pero la prueba sigue pidiendo la charla. Solo se guarda cuántos turnos.
 - **Sugerencias**: reglas, sin IA; rechazada = 7 días sin ella. «Reiniciar» también borra el camino. Tope diario nuevo para las respuestas con voz (400 por alumno).
-- **Frases revisadas por Reynaldo (25-dic)**: «carro» en vez de «coche» (también en «El carro está parando», etapa 3) y «She reads every night» en vez de «She reads a book» (rama `look-and-say`, sin publicar).
+- **Frases revisadas por Reynaldo (25-dic)**: «carro» en vez de «coche» (también en «El carro está parando», etapa 3) y «She reads every night» en vez de «She reads a book» (publicado el 25-dic).
 - **Falta**: medir con voces la «-s» final y «I'm» (los umbrales son los de «the dog's»); probarlo con la app y en un teléfono.
-## Un solo botón y 3 pestañas · la app (23-dic) — en la rama `journey-app`, SIN publicar
+## Un solo botón y 3 pestañas · la app (23-dic) — PUBLICADA en iPhone el 25-dic (parche 5)
 - **Qué es**: Hoy (un botón «Empezar», 4 pasos y como mucho una sugerencia) · Practicar (Hablar, Palabras, Oído) · Yo (las 10 etapas, la prueba,
   progreso, unidades, Brainy y ajustes). Código en `mobile/lib/features/journey/` (tres capas). Contrato: `docs/contrato-camino.md`.
 - **Interruptor**: lo decide el servidor (`GET /api/journey`). 404 = las 5 pestañas de siempre. Se recuerda en el teléfono por cuenta; un fallo de red
   nunca lo cambia.
 - **Arreglo que nota todo el mundo**: abrir la app sin internet ya no cierra la sesión (antes borraba el token); solo un 401 lo hace.
 - **También**: al salir de la charla con Brainy o de un error mientras graba, el micro se cierra.
-- **Orden para publicar** (con OK de Reynaldo): primero el servidor (rama `journey-server` + su migración), luego la app como parche sobre ios
-  1.0.17+19 (solo Dart, sin iconos ni librerías nuevas).
-- **Falta**: probarlo en un iPhone de verdad y contra el servidor real (aquí solo con servidor simulado); Android sin compilar.
+- **Falta**: probarlo en un iPhone de verdad; Android sin compilar.
 - «Tus errores» de las charlas ya no salen en el paso «Lo que fallaste» (el servidor cuenta imágenes y frases): siguen en Practicar.
 
 ## «Mira y dilo» · pantalla y tiempos (23-dic) — servidor PUBLICADO; app 1.0.17+19 COMPILADA, sin instalar (rama `look-and-say`, incluye F2)
