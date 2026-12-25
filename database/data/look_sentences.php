@@ -12,6 +12,6 @@ return [
     'the-cat-is-eating' => ['text' => 'The cat is eating.', 'es' => 'El gato está comiendo.', 'subject' => ['cat', 'kitten', 'it', 'he', 'she'], 'verb' => ['eat' => 'eating']],
     'she-is-opening-the-door' => ['text' => 'She is opening the door.', 'es' => 'Ella está abriendo la puerta.', 'subject' => ['she', 'woman', 'girl', 'lady'], 'verb' => ['open' => 'opening']],
     'he-is-reading-a-book' => ['text' => 'He is reading a book.', 'es' => 'Él está leyendo un libro.', 'subject' => ['he', 'man', 'boy', 'guy'], 'verb' => ['read' => 'reading']],
-    'the-car-is-stopping' => ['text' => 'The car is stopping.', 'es' => 'El coche está parando.', 'subject' => ['car', 'it', 'driver', 'he', 'she'], 'verb' => ['stop' => 'stopping', 'brake' => 'braking', 'wait' => 'waiting']],
+    'the-car-is-stopping' => ['text' => 'The car is stopping.', 'es' => 'El carro está parando.', 'subject' => ['car', 'it', 'driver', 'he', 'she'], 'verb' => ['stop' => 'stopping', 'brake' => 'braking', 'wait' => 'waiting']],
     'it-is-raining' => ['text' => 'It is raining.', 'es' => 'Está lloviendo.', 'subject' => ['it'], 'verb' => ['rain' => 'raining']],
 ];

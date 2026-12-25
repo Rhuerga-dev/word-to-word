@@ -17,7 +17,7 @@ Contrato: `docs/contrato-camino.md`. Números en `config/journey.php`. Detrás d
   Cada frase dice qué no puede faltar (`SentenceParts`): am/is/are, a/an/the, -s, don't/doesn't, in/at/to/on.
 - **Hoy**: 4 pasos sacados de lo practicado. Brainy cansado o sin IA no bloquea el día, pero la prueba sigue pidiendo la charla. Solo se guarda cuántos turnos.
 - **Sugerencias**: reglas, sin IA; rechazada = 7 días sin ella. «Reiniciar» también borra el camino. Tope diario nuevo para las respuestas con voz (400 por alumno).
-- **Frases revisadas por Reynaldo (25-dic)**: «carro» en vez de «coche» y «She reads every night» en vez de «She reads a book» (rama `look-and-say`, sin publicar).
+- **Frases revisadas por Reynaldo (25-dic)**: «carro» en vez de «coche» (también en «El carro está parando», etapa 3) y «She reads every night» en vez de «She reads a book» (rama `look-and-say`, sin publicar).
 - **Falta**: medir con voces la «-s» final y «I'm» (los umbrales son los de «the dog's»); probarlo con la app y en un teléfono.
 ## Un solo botón y 3 pestañas · la app (23-dic) — en la rama `journey-app`, SIN publicar
 - **Qué es**: Hoy (un botón «Empezar», 4 pasos y como mucho una sugerencia) · Practicar (Hablar, Palabras, Oído) · Yo (las 10 etapas, la prueba,
