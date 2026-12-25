@@ -129,7 +129,13 @@ class SentencePartsTest extends TestCase
         $this->assertSame(['wrong', null], $go('i-drink-coffee', self::assessed(['i' => 95, 'drink' => 90, 'coffee' => 5]), 'I drink tea.'));
         $this->assertSame(['wrong', null], $go('i-drink-coffee', self::assessed(['i' => 95, 'drink' => 90, 'coffee' => 95], ["don't"]), "I don't drink coffee."));
         $this->assertSame(['almost', 'doesnt'], $go('he-doesnt-have-a-car', self::assessed(['he' => 95, "doesn't" => 20, 'have' => 95, 'a' => 90, 'car' => 95]), "He don't have a car."));
-        $this->assertSame(['right', null], $go('she-reads-a-book', self::assessed(['she' => 95, 'reads' => 95, 'a' => 0, 'book' => 95], ['her']), 'She reads her book.'));
+        $this->assertSame(['right', null], $go('i-live-in-a-house', self::assessed(['i' => 95, 'live' => 95, 'in' => 95, 'a' => 0, 'house' => 95], ['my']), 'I live in my house.'));
+        // A key of two words («every night»): both are needed, and the -s still counts.
+        $this->assertSame(['right', null], $go('she-reads-every-night', self::assessed(['she' => 95, 'reads' => 95, 'every' => 95, 'night' => 95]), 'She reads every night.'));
+        $reads = (require database_path('data/journey_sentences.php'))[4]['she-reads-every-night'];
+        $this->assertSame(['right', null], SentenceParts::grade($reads, 'She reads a book every night.'));
+        $this->assertSame(['almost', 's'], SentenceParts::grade($reads, 'She read every night.'));
+        $this->assertSame(['wrong', null], SentenceParts::grade($reads, 'She reads.'));
         // «It car»: the repaired transcription cannot hide that «my» was left out.
         $this->assertSame(['almost', 'my'], $go('this-is-my-car', self::assessed(['this' => 0, 'is' => 90, 'my' => 0, 'car' => 95]), "It's my car."));
         // Nothing understood by the comparison, or the service down: the text rules alone.
